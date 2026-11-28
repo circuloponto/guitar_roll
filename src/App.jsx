@@ -1009,6 +1009,15 @@ function App() {
       : x)));
   }, [saveSnapshot, setTracksTracked]);
 
+  // The same for several stems at once: every note sitting at one of `fromBeats` moves by `delta` (one pass, so
+  // stems that land on each other's old beats do not get dragged along twice).
+  const moveStemsNotes = useCallback((trackIds, fromBeats, delta, phase) => {
+    if (phase === 'start') saveSnapshot();
+    setTracksTracked(prev => prev.map(x => (trackIds.includes(x.id) && x.notes
+      ? { ...x, notes: x.notes.map(n => (fromBeats.some(b => Math.abs(n.beat - b) < 1e-3) ? { ...n, beat: Math.max(0, n.beat + delta) } : n)) }
+      : x)));
+  }, [saveSnapshot, setTracksTracked]);
+
   // Move a sync point along the grid: it keeps the sound it pins (its time) and takes the timeline beat
   // `toBeat`, so the recording stretches or squeezes between its neighbours.
   const setPinBeat = useCallback((trackId, pinId, toBeat, phase) => {
@@ -4034,6 +4043,7 @@ setPositionModeValue(null);
           getBuffer={(id) => audioBuffersRef.current[id]}
           onSetPin={setPinForBeat}
           onMoveStem={moveStemNotes}
+          onMoveStems={moveStemsNotes}
           onMovePin={setPinBeat}
           onMovePinTime={setPinTime}
           loop={loop} loopStart={loopStart} loopEnd={loopEnd}

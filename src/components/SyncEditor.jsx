@@ -13,7 +13,7 @@ const HIT = 6;          // px grab distance
 // create and align many sync points by hand. Sync points are the yellow lines (right-click removes).
 export default function SyncEditor({
   tracks, activeTrackId, tempoMap, timeSignature = [4, 4], barSubdivisions = [], selectedBeat, currentBeat, playing, getBuffer,
-  onSetPin, onMovePin, onMovePinTime, onMoveStem, onRemovePin, onSelectBeat, onUndo, onRedo, onSetAudioOptions, onAddAtPlayhead, onAutoSync, onClearSync, onDetectTempo,
+  onSetPin, onMovePin, onMovePinTime, onMoveStems, onMoveStem, onRemovePin, onSelectBeat, onUndo, onRedo, onSetAudioOptions, onAddAtPlayhead, onAutoSync, onClearSync, onDetectTempo,
   loop = false, loopStart = 0, loopEnd = 0, setLoop, setLoopStart, setLoopEnd,
 }) {
   const wrapRef = useRef(null);
@@ -31,6 +31,9 @@ export default function SyncEditor({
     return () => { window.removeEventListener('keydown', dn); window.removeEventListener('keyup', up); window.removeEventListener('blur', off); };
   }, []);
   const [hover, setHover] = useState(null);
+  // Shift-click selection: stems by beat, sync points by id (drawn in the accent colour, dragged together)
+  const [sel, setSel] = useState({ stems: [], pins: [] });
+  const stemBoxRef = useRef([]);
   const [snapOn, setSnapOn] = useState(true);
   const dragRef = useRef(null);
 
@@ -232,6 +235,9 @@ export default function SyncEditor({
     // standing on top of the waveform (no staff lines). Notes that sound together are stacked. ----
     const den = timeSignature[1] || 4;
     const fg = '#fff';
+    const acc = col('--accent', '#ffb454');
+    const stemSel = (b) => sel.stems.some(x => Math.abs(x - b) < 1e-3);
+    stemBoxRef.current = [];
     const baseY = stripTop + Math.max(36, stripH * 0.27); // where the lowest head of a stack sits
     const STEM = 24 * hk, GAP = 7 * hk;
     const laid = stems.map((st) => {
@@ -256,7 +262,10 @@ export default function SyncEditor({
       const { st, x, heads, q } = l;
       if (x < -20 || x > size.w + 20) return;
       const on = hover?.kind === 'stem' && hover.beat === st.beat;
-      g.strokeStyle = fg; g.fillStyle = fg; g.lineWidth = lw(on);
+      const isSel = stemSel(st.beat);
+      const sc = isSel ? acc : fg;
+      stemBoxRef.current.push({ beat: st.beat, top: l.top, bottom: Math.max(l.bottom, ...heads) });
+      g.strokeStyle = sc; g.fillStyle = sc; g.lineWidth = lw(on || isSel);
       const hasStem = q < 4;
       if (hasStem) { g.beginPath(); g.moveTo(x + 4 * hk, l.top); g.lineTo(x + 4 * hk, l.bottom); g.stroke(); }
       heads.forEach((y) => {
@@ -269,7 +278,7 @@ export default function SyncEditor({
       const next = laid[k + 1], prev = laid[k - 1];
       const beamNext = next && q <= 0.5 && next.q <= 0.5 && next.st.beat - st.beat <= 1.0001;
       const beamPrev = prev && q <= 0.5 && prev.q <= 0.5 && st.beat - prev.st.beat <= 1.0001;
-      g.strokeStyle = fg; g.fillStyle = fg;
+      g.strokeStyle = sc; g.fillStyle = sc;
       if (hasStem && q <= 0.5 && !beamNext && !beamPrev) {
         const flags = q <= 0.25 ? 2 : 1;
         for (let f = 0; f < flags; f++) {
@@ -321,13 +330,14 @@ export default function SyncEditor({
       const x = tx(pinTime(p));
       if (x < -20 || x > size.w + 20) return;
       const hot = hover?.kind === 'pin' && hover.id === p.id;
-      g.strokeStyle = fg; g.globalAlpha = hot ? 0.95 : 0.55; g.lineWidth = hot ? 1.8 : 1;
+      const pSel = sel.pins.includes(p.id);
+      g.strokeStyle = pSel ? acc : fg; g.globalAlpha = hot || pSel ? 0.95 : 0.55; g.lineWidth = hot || pSel ? 1.8 : 1;
       g.beginPath(); g.moveTo(x + 0.5, stripTop); g.lineTo(x + 0.5, stripBottom); g.stroke();
       g.globalAlpha = 1; g.lineWidth = 1;
       const gb = (anchor ?? 0) + p.beat;
       const { bar, off } = barOf(gb);
       const label = Math.abs(off) < 1e-3 ? String(bar) : `${bar}.${Math.round(off) + 1}`;
-      g.fillStyle = fg; g.beginPath(); g.arc(x + 0.5, circleY, R, 0, Math.PI * 2); g.fill();
+      g.fillStyle = pSel ? acc : fg; g.beginPath(); g.arc(x + 0.5, circleY, R, 0, Math.PI * 2); g.fill();
       g.fillStyle = '#111'; g.font = `bold ${Math.round(R * (label.length > 4 ? 0.62 : label.length > 2 ? 0.76 : 0.95))}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillText(label, x + 0.5, circleY + 0.5); g.textAlign = 'start';
       // the red cross (click it, or right-click the marker, to remove it)
@@ -359,7 +369,7 @@ export default function SyncEditor({
     const lwid = g.measureText(label).width + 12;
     g.fillStyle = 'rgba(0,0,0,0.7)'; g.fillRect(4, stripBottom - 20, lwid, 15);
     g.fillStyle = fg; g.fillText(label, 10, stripBottom - 12);
-  }, [size, view, audio, buffer, stems, pins, onsets, hover, headBeat, beatTime, tx, xt, pinTime, loop, loopStart, loopEnd, playing, peak]);
+  }, [size, view, audio, buffer, stems, pins, onsets, hover, headBeat, beatTime, tx, xt, pinTime, loop, loopStart, loopEnd, playing, peak, sel]);
 
   // hit testing
   const hitAt = (x, y) => {
@@ -378,10 +388,19 @@ export default function SyncEditor({
         if (hitPin) return { kind: 'pin', id: hitPin.p.id, beat: hitPin.p.beat, time: hitPin.p.time };
       }
     }
-    let best = null, bestD = HIT;
-    stems.forEach((s) => { const d = Math.abs(tx(s.time) - x); if (d < bestD) { bestD = d; best = { kind: 'stem', beat: s.beat, time: s.time }; } });
-    if (!best) pins.forEach((p) => { const d = Math.abs(tx(pinTime(p)) - x); if (d < bestD) { bestD = d; best = { kind: 'pin', id: p.id, beat: p.beat, time: p.time }; } });
-    return best;
+    // A sync line can be grabbed anywhere along it (no handle needed). Where its line crosses a note's own
+    // stem (the notation), the nearer of the two wins; elsewhere the line does.
+    let stemZ = null, dZ = HIT, stemAny = null, dA = HIT, pinL = null, dP = HIT;
+    stems.forEach((s0) => {
+      const d = Math.abs(tx(s0.time) - x);
+      const item = { kind: 'stem', beat: s0.beat, time: s0.time };
+      if (d < dA) { dA = d; stemAny = item; }
+      const z = stemBoxRef.current.find(b => Math.abs(b.beat - s0.beat) < 1e-6);
+      if (y != null && z && y >= z.top - 6 && y <= z.bottom + 8 && d < dZ) { dZ = d; stemZ = item; }
+    });
+    pins.forEach((p) => { const d = Math.abs(tx(pinTime(p)) - x); if (d < dP) { dP = d; pinL = { kind: 'pin', id: p.id, beat: p.beat, time: p.time }; } });
+    if (stemZ && (!pinL || dZ <= dP)) return stemZ;
+    return pinL || stemAny;
   };
   const localX = (e) => e.clientX - canvasRef.current.getBoundingClientRect().left;
   const localY = (e) => e.clientY - canvasRef.current.getBoundingClientRect().top;
@@ -392,7 +411,13 @@ export default function SyncEditor({
     const hit = hitAt(x, localY(e));
     if (hit?.kind === 'pinx' && e.button === 0) { e.preventDefault(); onRemovePin(audio.id, hit.id); setHover(null); return; }
     if (e.button === 2) {
-      if (hit?.kind === 'pin') { e.preventDefault(); onRemovePin(audio.id, hit.id); }
+      if (hit?.kind === 'pin') {
+        e.preventDefault();
+        // right-clicking one of several selected sync points removes them all
+        const many = sel.pins.length > 1 && sel.pins.includes(hit.id) ? sel.pins : [hit.id];
+        many.forEach(id => onRemovePin(audio.id, id));
+        setSel(sv => ({ ...sv, pins: sv.pins.filter(id => !many.includes(id)) }));
+      }
       return;
     }
     if (e.button !== 0) return;
@@ -467,6 +492,7 @@ export default function SyncEditor({
       // Alt (also Alt+Space / Alt+Shift) = hear-only scrubbing: the recording sounds under the pointer
       // but the playhead stays where it is, also on release.
       const hearOnly = e.altKey;
+      if (!e.shiftKey && (sel.stems.length || sel.pins.length)) setSel({ stems: [], pins: [] });
       if (!hearOnly) onSelectBeat(Math.max(0, timeBeat(xt(x))));
       if (playing || !buffer) return;
       // drag to scrub: the recording is heard under the pointer, tape style
@@ -496,25 +522,35 @@ export default function SyncEditor({
     }
     // A pin is dragged by the beat it pins (its file beat plus the file origin); a stem moves only its
     // notes. Nothing moves until the pointer travels a few pixels: a plain click puts the playhead there.
-    const beat = hit.kind === 'stem' ? hit.beat : (anchor ?? 0) + hit.beat;
+    // Shift-click adds to / removes from the selection; dragging a selected item moves the whole selection.
+    const isStem = hit.kind === 'stem';
+    const beat = isStem ? hit.beat : (anchor ?? 0) + hit.beat;
     e.preventDefault();
+    const stemIn = (list, b) => list.some(x => Math.abs(x - b) < 1e-3);
+    const wasSel = isStem ? stemIn(sel.stems, hit.beat) : sel.pins.includes(hit.id);
+    let group;
+    if (e.shiftKey || wasSel) {
+      group = sel;
+      if (!wasSel) { group = isStem ? { ...sel, stems: [...sel.stems, hit.beat] } : { ...sel, pins: [...sel.pins, hit.id] }; setSel(group); }
+    } else {
+      group = isStem ? { stems: [hit.beat], pins: [] } : { stems: [], pins: [hit.id] };
+      if (sel.stems.length || sel.pins.length) setSel({ stems: [], pins: [] });
+    }
+    const multi = group.stems.length + group.pins.length > 1;
     const x0 = e.clientX;
-    let started = false, travelled = false, curBeat = beat;
+    let started = false, travelled = false;
     const ids = pairedTracks.map(t => t.id);
+    const pinStarts = group.pins.map(id => { const p = pins.find(q => q.id === id); return p ? { id, beat: (anchor ?? 0) + p.beat } : null; }).filter(Boolean);
+    const stemStarts = group.stems.slice();
+    let applied = 0; // how far (in beats) the group has been moved so far
     const move = (ev) => {
       if (!started && Math.abs(ev.clientX - x0) < 4) return;
       travelled = true;
       const lx = ev.clientX - canvasRef.current.getBoundingClientRect().left;
-      if (hit.kind === 'stem') {
-        const nb = Math.max(0, timeBeat(Math.max(0, xt(lx))));
-        if (onMoveStem) onMoveStem(ids, curBeat, nb, started ? 'move' : 'start');
-        curBeat = nb; started = true;
-        return;
-      }
       // The line follows the pointer along the grid and lands on round beats / measures (Alt = free); the
       // sound under it stays put, so the recording stretches or squeezes against the grid.
       const raw = view.t0 + lx / view.pps;
-      if (ev.ctrlKey || ev.metaKey) {
+      if (!isStem && !multi && (ev.ctrlKey || ev.metaKey)) {
         // Ctrl/⌘: the pin stays on its grid beat and the recording slides under it; the sound that was
         // under the pointer when the drag began ends up on the line (stretching its neighbours).
         const ok2 = onMovePinTime(audio.id, hit.id, beatTime(raw), started ? 'move' : 'start');
@@ -522,15 +558,33 @@ export default function SyncEditor({
         started = true;
         return;
       }
-      const target = Math.max(0, ev.altKey ? raw : Math.round(raw));
-      const ok = onMovePin(audio.id, hit.id, target, started ? 'move' : 'start');
-      if (ok === false && !started) { cleanup(); return; } // refused: leave the playhead alone
+      const primaryTo = isStem ? Math.max(0, timeBeat(Math.max(0, xt(lx)))) : Math.max(0, ev.altKey ? raw : Math.round(raw));
+      let delta = primaryTo - beat;
+      // never push a selected stem before the start
+      if (stemStarts.length) delta = Math.max(delta, -Math.min(...stemStarts));
+      let phase = started ? 'move' : 'start';
+      if (pinStarts.length) {
+        const order = [...pinStarts].sort((p, q) => (delta >= applied ? q.beat - p.beat : p.beat - q.beat));
+        for (const p of order) {
+          const target = Math.max(0, p.id === hit.id || ev.altKey ? p.beat + delta : Math.round(p.beat + delta));
+          const ok = onMovePin(audio.id, p.id, target, phase);
+          if (ok === false && !started) { cleanup(); return; } // refused: leave the playhead alone
+          phase = 'move';
+        }
+      }
+      if (stemStarts.length && onMoveStems) onMoveStems(ids, stemStarts.map(b => b + applied), delta - applied, phase);
+      applied = delta;
       started = true;
     };
     const cleanup = () => {
       window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', cleanup);
       document.body.classList.remove('dock-resizing'); dragRef.current = null;
-      if (!started && !travelled) onSelectBeat(Math.max(0, hit.kind === 'stem' ? hit.beat : timeBeat(hit.time)));
+      // the stems moved: a kept selection moves with them
+      if (applied && group.stems.length && (e.shiftKey || wasSel)) setSel({ pins: group.pins, stems: group.stems.map(b => b + applied) });
+      if (!started && !travelled) {
+        if (e.shiftKey) { if (wasSel) setSel(sv => (isStem ? { ...sv, stems: sv.stems.filter(b => Math.abs(b - hit.beat) >= 1e-3) } : { ...sv, pins: sv.pins.filter(id => id !== hit.id) })); }
+        else onSelectBeat(Math.max(0, isStem ? hit.beat : timeBeat(hit.time)));
+      }
     };
     dragRef.current = true;
     document.body.classList.add('dock-resizing');
@@ -650,7 +704,7 @@ export default function SyncEditor({
         />
       </div>
       <p className="sync-hint">
-        Drag a stem to nudge its notes; drag a numbered circle (or its line) to a measure: it snaps to the grid (Alt = free) and the recording stretches or squeezes to match; hold Ctrl/⌘ while dragging a circle to keep it on its beat and slide the recording under it instead (drag to the transient that should land on the line); + Sync point (I) pins the playhead. Drag on the ruler to set the loop region. Scroll to pan,
+        Drag a stem to nudge its notes; drag a numbered circle (or its line) to a measure: it snaps to the grid (Alt = free) and the recording stretches or squeezes to match; hold Ctrl/⌘ while dragging a circle to keep it on its beat and slide the recording under it instead (drag to the transient that should land on the line); + Sync point (I) pins the playhead. Shift-click notes and sync points to select several (they light up in the accent colour) and drag one to move them all; click empty space to deselect. Drag on the ruler to set the loop region. Scroll to pan,
         Ctrl/⌘+scroll to zoom, click to place the playhead, right-click a yellow line to remove it.
       </p>
     </div>
