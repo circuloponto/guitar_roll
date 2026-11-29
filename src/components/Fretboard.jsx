@@ -76,7 +76,8 @@ const TOTAL_CELLS = NUM_FRETS + 1;
 
 
 
-export default function Fretboard({ onNoteClick, onAdjacentClick, onMoveNote, onDurationChange, onBeatChange, saveSnapshot, commitDrag, freeMode = false, totalBeats, activeNotes = [], selectedExtraNotes = [], backgroundActiveNotes = [], playingNotes = [], playheadBeatRef = null, tempoMap = null, noteFadeFactor = 1, showFretNumbers = true, openDots = true, openScroll = true, stringColors, getNoteColor, hoveredNote, setHoveredNote, hotkeys, hoverPreview = false, hoverVolume = 0.3, snapUnit = 1, fretboardZoom = 1, setFretboardZoom, voicingPreview, fingeringMode = false, onExitFingeringMode, onDeleteNote, onDeleteNotes, notes = [], selectedBeat, selectedNotes, setSelectedNotes, autoScroll, hoverPill, timelineBodyRef, timelineZoom = 1, barSubdivisions = 4, position = 0, setPosition, setPlayheadPreview, setSelectedBeat, fretboardAutoForward = false, swing, swungDisplay, playing = false, positionMode = false, positionModeValue = null }) {
+export default function Fretboard({ onNoteClick, onAdjacentClick, onMoveNote, onDurationChange, onBeatChange, saveSnapshot, commitDrag, freeMode = false, totalBeats, activeNotes = [], selectedExtraNotes = [], backgroundActiveNotes = [], playingNotes = [], playheadBeatRef = null, tempoMap = null, noteFadeFactor = 1, showFretNumbers = true, openDots = true, openScroll = true, stringColors, getNoteColor, hoveredNote, setHoveredNote, hotkeys, hoverPreview = false, hoverVolume = 0.3, previewInstrument, previewVolume = 1, snapUnit = 1, fretboardZoom = 1, setFretboardZoom, voicingPreview, fingeringMode = false, onExitFingeringMode, onDeleteNote, onDeleteNotes, notes = [], selectedBeat, selectedNotes, setSelectedNotes, autoScroll, hoverPill, timelineBodyRef, timelineZoom = 1, barSubdivisions = 4, position = 0, setPosition, setPlayheadPreview, setSelectedBeat, fretboardAutoForward = false, swing, swungDisplay, playing = false, positionMode = false, positionModeValue = null }) {
+  const previewRef = useRef({}); previewRef.current = { inst: previewInstrument, vol: previewVolume };
   const FRET_HEIGHT = BASE_FRET_HEIGHT * fretboardZoom;
   const GRID_HEIGHT = TOTAL_CELLS * FRET_HEIGHT;
   const cellTopPx = (cell) => cell * FRET_HEIGHT;
@@ -206,7 +207,7 @@ export default function Fretboard({ onNoteClick, onAdjacentClick, onMoveNote, on
       const key = `${pos.stringIndex}_${pos.fret}`;
       if (lastPreviewRef.current !== key) {
         lastPreviewRef.current = key;
-        playNote(pos.stringIndex, pos.fret, 0.15, hoverVolume);
+        playNote(pos.stringIndex, pos.fret, 0.15, hoverVolume, previewRef.current.inst, previewRef.current.vol);
       }
     } else {
       lastPreviewRef.current = null;
@@ -495,7 +496,7 @@ export default function Fretboard({ onNoteClick, onAdjacentClick, onMoveNote, on
     if (!adjacentMode && dragStartRef.current && didDragRef.current) {
       const pos = getStringAndFret(e);
       if (pos) {
-        playNote(pos.stringIndex, pos.fret);
+        playNote(pos.stringIndex, pos.fret, 0.5, 0.8, previewRef.current.inst, previewRef.current.vol);
         onMoveNote(dragStartRef.current.stringIndex, dragStartRef.current.fret, pos.stringIndex, pos.fret);
       }
       dragStartRef.current = null;
@@ -510,7 +511,7 @@ export default function Fretboard({ onNoteClick, onAdjacentClick, onMoveNote, on
 
     const result = getStringAndFret(e);
     if (result) {
-      playNote(result.stringIndex, result.fret);
+      playNote(result.stringIndex, result.fret, 0.5, 0.8, previewRef.current.inst, previewRef.current.vol);
       if (fingeringMode) {
         // In fingering mode, clicking toggles selection of matching notes at current beat
         const matchingIndices = [];

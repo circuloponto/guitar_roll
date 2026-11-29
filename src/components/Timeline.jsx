@@ -47,6 +47,8 @@ export default function Timeline({
   hoverPreviewPiano = false,
   hoverPreviewNotes = false,
   hoverVolume = 0.3,
+  previewInstrument,
+  previewVolume = 1,
   tupletLines = { visible: true, opacity: 0.35 },
   onTimelineHover,
   markers = [],
@@ -72,6 +74,7 @@ export default function Timeline({
   onPreviewTemplate = null,
   onGrowBars,
 }) {
+  const previewRef = useRef({}); previewRef.current = { inst: previewInstrument, vol: previewVolume };
   const bodyRef = useRef(null);
   const headerRef = useRef(null);
   const [headerScrollLeft, setHeaderScrollLeft] = useState(0);
@@ -427,7 +430,7 @@ export default function Timeline({
       const anchorNewMidi = pitchRowToMidi(anchorNewPitchRow);
       const combo = closestComboForPitch(anchorNewMidi, d.startStringIndex);
       if (combo && (combo.stringIndex !== d.lastSoundString || combo.fret !== d.lastSoundFret)) {
-        playNote(combo.stringIndex, combo.fret, 0.2);
+        playNote(combo.stringIndex, combo.fret, 0.2, 0.8, previewRef.current.inst, previewRef.current.vol);
         d.lastSoundString = combo.stringIndex;
         d.lastSoundFret = combo.fret;
       }
@@ -1070,7 +1073,7 @@ export default function Timeline({
         const filtered = prev.filter(n => !(Math.abs(n.beat - startBeat) < 0.001 && n.stringIndex === combo.stringIndex));
         return [...filtered, { stringIndex: combo.stringIndex, fret: combo.fret, beat: startBeat, duration: dur, velocity: defaultVelocity }];
       });
-      playNote(combo.stringIndex, combo.fret, 0.15);
+      playNote(combo.stringIndex, combo.fret, 0.15, 0.8, previewRef.current.inst, previewRef.current.vol);
 
       const handleMouseMove = (moveE) => {
         const mx = moveE.clientX - rect.left + bodyRef.current.scrollLeft;
@@ -1095,7 +1098,7 @@ export default function Timeline({
             if (beatCombo) {
               painted.set(beat, beatCombo);
               newNotes.push({ stringIndex: beatCombo.stringIndex, fret: beatCombo.fret, beat, duration: dur, velocity: defaultVelocity });
-              playNote(beatCombo.stringIndex, beatCombo.fret, 0.1);
+              playNote(beatCombo.stringIndex, beatCombo.fret, 0.1, 0.8, previewRef.current.inst, previewRef.current.vol);
             }
           }
         }
@@ -1193,7 +1196,7 @@ export default function Timeline({
           });
           setSelectedBeat(beat);
           setSelectedNotes(new Set());
-          playNote(combo.stringIndex, combo.fret, 0.2);
+          playNote(combo.stringIndex, combo.fret, 0.2, 0.8, previewRef.current.inst, previewRef.current.vol);
           marqueeDidDragRef.current = true; // prevent handleClick from also firing
           if (combo.position != null && combo.position !== position && setPosition) {
             setPosition(combo.position);
@@ -1926,7 +1929,7 @@ export default function Timeline({
                   onMouseEnter={() => {
                     if (repCombo) {
                       setHoveredNote({ stringIndex: repCombo.stringIndex, fret: repCombo.fret });
-                      if (hoverPreviewPiano) playNote(repCombo.stringIndex, repCombo.fret, 0.15, hoverVolume);
+                      if (hoverPreviewPiano) playNote(repCombo.stringIndex, repCombo.fret, 0.15, hoverVolume, previewRef.current.inst, previewRef.current.vol);
                     }
                   }}
                 >
@@ -2410,7 +2413,7 @@ export default function Timeline({
                 title={`${isGhost ? '(ghost) ' : ''}${getNoteName(note.stringIndex, note.fret)} (${duration}) vel:${Math.round(vel * 100)}%${hasBend ? ` bend:${note.bend}` : ''}${hasSlide ? ` slide→${note.slideTo}` : ''}`}
                 onClick={(e) => handleNoteClick(e, i)}
                 onContextMenu={(e) => handleNoteContextMenu(e, i)}
-                onMouseEnter={() => hoverPreviewNotes && playNote(note.stringIndex, note.fret, 0.15, hoverVolume)}
+                onMouseEnter={() => hoverPreviewNotes && playNote(note.stringIndex, note.fret, 0.15, hoverVolume, previewRef.current.inst, previewRef.current.vol)}
                 onMouseDown={(e) => handleNoteDragStart(e, i)}
               >
                 {isGhost ? 'x' : getNoteName(note.stringIndex, note.fret)}

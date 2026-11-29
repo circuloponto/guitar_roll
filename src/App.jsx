@@ -4114,6 +4114,8 @@ setPositionModeValue(null);
           hotkeys={hotkeys}
           hoverPreview={hoverPreview.fretboard}
           hoverVolume={hoverPreview.volume}
+          previewInstrument={activeTrack?.instrument}
+          previewVolume={activeTrack?.volume ?? 1}
           snapUnit={snapUnit}
           fretboardZoom={fretboardZoom}
           setFretboardZoom={setFretboardZoom}
@@ -4205,6 +4207,8 @@ setPositionModeValue(null);
           hoverPreviewPiano={hoverPreview.pianoRoll}
           hoverPreviewNotes={hoverPreview.timelineNotes}
           hoverVolume={hoverPreview.volume}
+          previewInstrument={activeTrack?.instrument}
+          previewVolume={activeTrack?.volume ?? 1}
           tupletLines={tupletLines}
           onTimelineHover={(pos) => setHoveredNote(pos)}
           autoScroll={autoScroll}
