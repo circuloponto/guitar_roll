@@ -491,8 +491,6 @@ function App() {
   const [noteFade, setNoteFade] = useState(() => {
     try { const v = localStorage.getItem('guitar-roll-note-fade'); return v in NOTE_FADE_PRESETS ? v : 'normal'; } catch { return 'normal'; }
   });
-  const [fingeringMode, setFingeringMode] = useState(false);
-  const fingeringModeRef = useRef(false);
   const [timelineZoom, setTimelineZoom] = useState(1);
   const [timelineVerticalZoom, setTimelineVerticalZoom] = useState(() => {
     try {
@@ -1620,10 +1618,6 @@ setPositionModeValue(null);
       if (e.key === hk.cheatSheet.key) {
         setShowCheatSheet(s => !s);
       }
-      if (matchesHotkey(e, hk.fingeringMode)) {
-        fingeringModeRef.current = !fingeringModeRef.current;
-        setFingeringMode(fingeringModeRef.current);
-      }
       if (matchesHotkey(e, hk.rhythmUnit)) {
         e.preventDefault();
         setRhythmUnit(u => u === 'beat' ? 'bar' : 'beat');
@@ -1905,8 +1899,26 @@ setPositionModeValue(null);
         e.preventDefault();
         setShowVoiceLeading(true);
       }
-      // Fingering: shift selected notes to an adjacent string, same pitch (only in fingering mode)
-      if (fingeringModeRef.current && (matchesHotkey(e, hk.stringUp) || matchesHotkey(e, hk.stringDown))) {
+      // Alt + the string keys: move selected notes one string over keeping the same fret (pitch changes).
+      // Matched by physical key (e.code) since Alt changes the typed character on macOS.
+      const codeOf = (k) => (k === ',' ? 'Comma' : k === '.' ? 'Period' : /^[a-z]$/i.test(k) ? 'Key' + k.toUpperCase() : /^[0-9]$/.test(k) ? 'Digit' + k : null);
+      const altStr = (hkc) => hkc && e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && (e.code === codeOf(hkc.key) || e.key === hkc.key);
+      if (altStr(hk.stringUp) || altStr(hk.stringDown)) {
+        if (selectedNotesRef.current.size > 0) {
+          e.preventDefault();
+          const dir = altStr(hk.stringUp) ? 1 : -1;
+          setNotes(prev => {
+            const sel = selectedNotesRef.current;
+            if (!prev.some((n, i) => sel.has(i))) return prev;
+            // Abort the whole move if any selected note is already on the edge string.
+            if (prev.some((n, i) => sel.has(i) && (n.stringIndex + dir < 0 || n.stringIndex + dir >= NUM_STRINGS))) return prev;
+            return prev.map((n, i) => (sel.has(i) ? { ...n, stringIndex: n.stringIndex + dir } : n));
+          });
+        }
+        return;
+      }
+      // Fingering: shift selected notes to an adjacent string, same pitch (works with or without fingering mode)
+      if (matchesHotkey(e, hk.stringUp) || matchesHotkey(e, hk.stringDown)) {
         if (selectedNotesRef.current.size > 0) {
           e.preventDefault();
           const dir = matchesHotkey(e, hk.stringUp) ? 1 : -1;
@@ -3925,8 +3937,8 @@ setPositionModeValue(null);
           title={freeMode ? 'Free mode: no grid snapping (click or press the hotkey to snap again)' : 'Snapping to the grid (click or press the hotkey for free mode)'}
           aria-label="Toggle grid snapping"
         ><Magnet size={14} />{freeMode && <span className="status-magnet-off" />}</button>
-        {(fingeringMode || machineGunMode) && (
-          <span style={{ color: '#e67e22', marginLeft: 8 }}>{fingeringMode ? 'FINGERING' : 'DRAW'}</span>
+        {machineGunMode && (
+          <span style={{ color: '#e67e22', marginLeft: 8 }}>DRAW</span>
         )}
         <span className="status-separator" />
         <span className="toolbar-label">Vel:</span>
@@ -3964,7 +3976,6 @@ setPositionModeValue(null);
         }} title="Paste">Paste</button>
         <span className="mobile-actions-sep" />
         <button className={freeMode ? 'active' : ''} onClick={() => setFreeMode(m => !m)}>Free</button>
-        <button className={fingeringMode ? 'active' : ''} onClick={() => { fingeringModeRef.current = !fingeringModeRef.current; setFingeringMode(fingeringModeRef.current); }}>Finger</button>
       </div>
   );
 
@@ -4116,8 +4127,6 @@ setPositionModeValue(null);
           getNoteColor={getNoteColor}
           hoveredNote={hoveredNote}
           setHoveredNote={setHoveredNote}
-          fingeringMode={fingeringMode}
-          onExitFingeringMode={() => { fingeringModeRef.current = false; setFingeringMode(false); }}
           onDeleteNote={handleDeleteNote}
           onDeleteNotes={handleDeleteNotes}
           notes={notes}
