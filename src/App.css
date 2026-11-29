@@ -1104,8 +1104,8 @@ input[type="number"] {
 .header-beat-marker::before {
   content: '';
   width: 16px;
-  height: 14px;
-  background: rgba(255, 255, 255, 0.16);
+  height: 8px;
+  background: rgba(255, 255, 255, 0.9);
   border-radius: 2px 2px 0 0;
 }
 
@@ -1115,7 +1115,7 @@ input[type="number"] {
   height: 0;
   border-left: 8px solid transparent;
   border-right: 8px solid transparent;
-  border-top: 14px solid rgba(255, 255, 255, 0.16);
+  border-top: 10px solid rgba(255, 255, 255, 0.9);
 }
 
 .header-beat-marker:hover {
@@ -1123,11 +1123,11 @@ input[type="number"] {
 }
 
 .header-beat-marker:hover::before {
-  background: rgba(255, 255, 255, 0.55);
+  background: var(--fg);
 }
 
 .header-beat-marker:hover::after {
-  border-top-color: rgba(255, 255, 255, 0.55);
+  border-top-color: var(--fg);
 }
 
 .header-playhead {
@@ -1145,8 +1145,8 @@ input[type="number"] {
 .header-playhead::before {
   content: '';
   width: 16px;
-  height: 14px;
-  background: color-mix(in srgb, var(--danger) 28%, transparent);
+  height: 8px;
+  background: var(--danger);
   border-radius: 2px 2px 0 0;
 }
 
@@ -1156,7 +1156,7 @@ input[type="number"] {
   height: 0;
   border-left: 8px solid transparent;
   border-right: 8px solid transparent;
-  border-top: 14px solid color-mix(in srgb, var(--danger) 28%, transparent);
+  border-top: 10px solid var(--danger);
   border-left: 1px solid var(--hairline);
 }
 
@@ -3256,7 +3256,7 @@ body.dock-dragging iframe, body.dock-resizing iframe { pointer-events: none; }
   position: absolute;
   bottom: 0;
   width: 18px;
-  height: 30px;
+  height: 14px;
   margin-left: -9px;
   z-index: 8;
   cursor: ew-resize;
@@ -3267,12 +3267,12 @@ body.dock-dragging iframe, body.dock-resizing iframe { pointer-events: none; }
   left: 3px;
   bottom: 0;
   width: 12px;
-  height: 100%;
+  height: 11px;
   background: #fff;
   clip-path: polygon(0 0, 100% 0, 50% 100%);
-  opacity: 0.16; /* tall and see-through: the numbers behind it stay readable */
+  opacity: 0.9;
 }
-.scrub-handle:hover::before { background: var(--accent-hi); opacity: 0.45; }
+.scrub-handle:hover::before { background: var(--accent-hi); opacity: 1; }
 
 /* ==========================================================================
    Sliders: a tall, easy-to-grab hit area with a thin visible track.
