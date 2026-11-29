@@ -1405,15 +1405,18 @@ export default function Timeline({
     const handleWheel = (e) => {
       const hk = hotkeysRef.current;
       if (!hk || !bodyRef.current) return;
-      const rect = bodyRef.current.getBoundingClientRect();
+      // Vertical zoom works anywhere over the timeline window (ruler and note gutter too); horizontal zoom over the grid body.
+      const box = (matchesWheelHotkey(e, hk.verticalZoomWheel) && bodyRef.current.closest('.timeline-container')) || bodyRef.current;
+      const rect = box.getBoundingClientRect();
       if (e.clientX < rect.left || e.clientX > rect.right ||
           e.clientY < rect.top || e.clientY > rect.bottom) return;
-      // Ctrl+Shift+wheel → vertical zoom. Checked before Ctrl+wheel because the
-      // vertical combo is a strict superset of the horizontal one.
+      // Ctrl+wheel → vertical zoom; Ctrl+Shift+wheel → horizontal zoom (both bindable in Settings).
       if (matchesWheelHotkey(e, hk.verticalZoomWheel)) {
         e.preventDefault();
         queueVerticalZoomAnchor();
-        applyVerticalZoom(v => v * (1 - e.deltaY * 0.005));
+        // Shift+wheel is reported as horizontal scroll (deltaX) on macOS, so fall back to it.
+        const wd = e.deltaY || e.deltaX;
+        applyVerticalZoom(v => v * (1 - wd * 0.005));
         return;
       }
       if (!matchesWheelHotkey(e, hk.zoomWheel)) return;
@@ -1421,7 +1424,7 @@ export default function Timeline({
       // Anchor wheel/trackpad zoom at the playhead centered in the viewport (Ableton-style).
       const anchorBeat = (playing && currentBeat != null) ? currentBeat : (selectedBeat ?? 0);
       pendingZoomAnchorRef.current = { beat: anchorBeat, mouseX: bodyRef.current.clientWidth / 2 };
-      setTimelineZoom(z => Math.max(0.02, Math.min(40, z * (1 - e.deltaY * 0.005))));
+      setTimelineZoom(z => Math.max(0.02, Math.min(40, z * (1 - (e.deltaY || e.deltaX) * 0.005))));
     };
     document.addEventListener('wheel', handleWheel, { passive: false });
     return () => document.removeEventListener('wheel', handleWheel);

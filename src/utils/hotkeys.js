@@ -42,8 +42,8 @@ const DEFAULT_HOTKEYS = {
   positionMode: { label: 'Position Mode', description: 'Set guitar position via number keys (P to enter, then type fret number)', key: 'p' },
   stringDown: { label: 'String Down', description: 'Move selected notes to a lower-pitched string (same pitch). Alt + key: one string over, same fret', key: ',' },
   stringUp: { label: 'String Up', description: 'Move selected notes to a higher-pitched string (same pitch). Alt + key: one string over, same fret', key: '.' },
-  zoomWheel: { label: 'Zoom (Scroll)', description: 'Scroll to zoom timeline', key: 'Wheel', modifiers: { ctrl: true }, wheel: true },
-  verticalZoomWheel: { label: 'Vertical Zoom (Scroll)', description: 'Scroll to zoom timeline vertically', key: 'Wheel', modifiers: { ctrl: true, shift: true }, wheel: true },
+  zoomWheel: { label: 'Zoom (Scroll)', description: 'Scroll to zoom timeline', key: 'Wheel', modifiers: { ctrl: true, shift: true }, wheel: true },
+  verticalZoomWheel: { label: 'Vertical Zoom (Scroll)', description: 'Scroll to zoom timeline vertically', key: 'Wheel', modifiers: { ctrl: true }, wheel: true },
   velocityWheel: { label: 'Velocity (Scroll)', description: 'Scroll to adjust note velocity', key: 'Wheel', modifiers: { shift: true }, wheel: true },
   cheatSheet: { label: 'Cheat Sheet', description: 'Show/hide keyboard shortcuts', key: '?' },
   escape: { label: 'Escape', description: 'Cancel current mode', key: 'Escape' },
@@ -93,6 +93,11 @@ export function loadHotkeys() {
       const parsed = JSON.parse(saved);
       // Merge with defaults in case new hotkeys were added
       const defaults = getDefaultHotkeys();
+      // One-time swap: Ctrl+wheel now zooms vertically, Ctrl+Shift+wheel horizontally (only if still on the old defaults).
+      const m = (h) => JSON.stringify(h?.modifiers || {});
+      if (parsed.zoomWheel && parsed.verticalZoomWheel && m(parsed.zoomWheel) === '{"ctrl":true}' && m(parsed.verticalZoomWheel) === '{"ctrl":true,"shift":true}') {
+        parsed.zoomWheel = defaults.zoomWheel; parsed.verticalZoomWheel = defaults.verticalZoomWheel;
+      }
       return { ...defaults, ...parsed };
     }
   } catch {}
