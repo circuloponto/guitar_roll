@@ -2427,7 +2427,9 @@ setPositionModeValue(null);
       // Just after a loop wrap the index is still in the last column of the previous pass (< 0):
       // wrap it to the end of the loop instead of letting it fall before the loop start.
       // (song mode: just after a jump the index is a hair before the new section, so stay on its first beat)
-      const headIdx = segs ? Math.max(0, playheadBeatIndex) : playheadBeatIndex;
+      // (the very first pass: the same, so a restart does not flash the playhead at the far end of the timeline
+      // and drag the view there for a frame)
+      const headIdx = (segs || firstPass) ? Math.max(0, playheadBeatIndex) : playheadBeatIndex;
       const playheadBeat = rStart + (((headIdx % rDuration) + rDuration) % rDuration);
 
       if (!loopRef.current && playheadBeatIndex >= rDuration) {
