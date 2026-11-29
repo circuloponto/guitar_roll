@@ -7,9 +7,9 @@ import { barStartBeats } from '../utils/barLayout';
 import { matchesHotkey } from '../utils/hotkeys';
 
 const ROW_H = 18;       // each ruler row
-const TOP_H = 16;       // thin row above the rulers that holds the sync-point handles
+const TOP_H = 26;       // thin row above the rulers that holds the sync-point handles
 const HEAD_H = TOP_H + ROW_H * 2; // handle row + time (seconds) row + grid (bar.beat) row
-const HANDLE_W = 14;    // sync-point handle size (rounded square)
+const HANDLE = TOP_H - 4; // sync-point handle: a rounded square holding its measure number
 const HIT = 6;          // px grab distance
 
 // Sync editor: the recording's waveform with your notes as stems standing on it. Drag a stem to the
@@ -372,10 +372,13 @@ export default function SyncEditor({
       g.strokeStyle = pSel ? acc : fg; g.globalAlpha = hot || pSel ? 0.95 : 0.55; g.lineWidth = hot || pSel ? 1.8 : 1;
       g.beginPath(); g.moveTo(x + 0.5, TOP_H - 2); g.lineTo(x + 0.5, stripBottom); g.stroke();
       g.globalAlpha = 1; g.lineWidth = 1;
-      const hx = Math.round(x) + 0.5 - HANDLE_W / 2, hy = 2, hh = TOP_H - 4;
-      g.beginPath(); g.roundRect(hx, hy, HANDLE_W, hh, 3);
+      const label = pinLabel(p), hw = HANDLE;
+      const hx = Math.round(x) + 0.5 - hw / 2, hy = 2, hh = HANDLE;
+      g.beginPath(); g.roundRect(hx, hy, hw, hh, 5);
       g.fillStyle = pSel ? acc : (hot ? col('--off-hi', '#2a2a33') : col('--ink', '#0c0c10')); g.fill();
       g.strokeStyle = pSel ? acc : fg; g.lineWidth = hot || pSel ? 1.8 : 1.3; g.stroke(); g.lineWidth = 1;
+      g.fillStyle = pSel ? '#111' : fg; g.font = `bold ${label.length > 3 ? 8 : label.length > 2 ? 9 : label.length > 1 ? 11 : 13}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(label, Math.round(x) + 0.5, hy + hh / 2 + 0.5); g.textAlign = 'start';
     });
 
     // loop region: shaded across the strip, with handles on the ruler
@@ -395,7 +398,7 @@ export default function SyncEditor({
     const curT = Math.max(0, beatTime(headBeat) - tMin), totT = Math.max(0, tMax - tMin);
     const fmt = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}`;
     const px = tx(beatTime(headBeat));
-    if (px >= 0 && px <= size.w) { g.strokeStyle = '#ff4d4d'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(px + 0.5, 0); g.lineTo(px + 0.5, size.h); g.stroke(); g.lineWidth = 1; }
+    if (px >= 0 && px <= size.w) { g.strokeStyle = '#ff4d4d'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(px + 0.5, TOP_H); g.lineTo(px + 0.5, size.h); g.stroke(); g.lineWidth = 1; }
     g.font = '10px monospace'; g.textBaseline = 'middle';
     const label = `${fmt(curT)} / ${fmt(totT).replace(/\.\d+$/, '')}`;
     const lwid = g.measureText(label).width + 12;
@@ -403,11 +406,21 @@ export default function SyncEditor({
     g.fillStyle = fg; g.fillText(label, 10, stripBottom - 12);
   }, [size, view, audio, buffer, stems, pins, onsets, hover, headBeat, beatTime, tx, xt, pinTime, loop, loopStart, loopEnd, playing, peak, sel]);
 
+  // a sync point's label: the measure it sits on (bar.beat when it is not on a bar line)
+  const pinLabel = (p) => {
+    const starts = barSubdivisions.length ? barStartBeats(barSubdivisions) : [];
+    const gb = (anchor ?? 0) + p.beat;
+    let bi = 0;
+    for (let i = 0; i < starts.length; i++) if (starts[i] <= gb + 1e-6) bi = i;
+    const off = gb - (starts[bi] ?? 0);
+    return Math.abs(off) < 1e-3 ? String(bi + 1) : `${bi + 1}.${Math.round(off) + 1}`;
+  };
+
   // hit testing
   const hitAt = (x, y) => {
     // the handle above the rulers
     if (y != null && y < TOP_H) {
-      const hitPin = pins.map(p => ({ p, d: Math.abs(tx(pinTime(p)) - x) })).filter(o => o.d <= HANDLE_W / 2 + 2).sort((a, b) => a.d - b.d)[0];
+      const hitPin = pins.map(p => ({ p, d: Math.abs(tx(pinTime(p)) - x) })).filter(o => o.d <= HANDLE / 2 + 2).sort((a, b) => a.d - b.d)[0];
       if (hitPin) return { kind: 'pin', id: hitPin.p.id, beat: hitPin.p.beat, time: hitPin.p.time };
       return null;
     }
