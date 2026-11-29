@@ -36,6 +36,7 @@ export default function SyncEditor({
   }, []);
   const [hover, setHover] = useState(null);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [dragPins, setDragPins] = useState([]); // sync points being dragged right now (drawn highlighted)
   useEffect(() => {
     if (!helpOpen) return;
     const k = (e) => { if (e.key === 'Escape') setHelpOpen(false); };
@@ -367,7 +368,7 @@ export default function SyncEditor({
       const x = tx(pinTime(p));
       if (x < -20 || x > size.w + 20) return;
       const hot = hover?.kind === 'pin' && hover.id === p.id;
-      const pSel = sel.pins.includes(p.id);
+      const pSel = sel.pins.includes(p.id) || dragPins.includes(p.id);
       // the line (grab it anywhere along the strip) and, above the rulers, a small rounded-square handle
       g.strokeStyle = pSel ? acc : fg; g.globalAlpha = hot || pSel ? 0.95 : 0.55; g.lineWidth = hot || pSel ? 1.8 : 1;
       g.beginPath(); g.moveTo(x + 0.5, TOP_H - 2); g.lineTo(x + 0.5, stripBottom); g.stroke();
@@ -404,7 +405,7 @@ export default function SyncEditor({
     const lwid = g.measureText(label).width + 12;
     g.fillStyle = 'rgba(0,0,0,0.7)'; g.fillRect(4, stripBottom - 20, lwid, 15);
     g.fillStyle = fg; g.fillText(label, 10, stripBottom - 12);
-  }, [size, view, audio, buffer, stems, pins, onsets, hover, headBeat, beatTime, tx, xt, pinTime, loop, loopStart, loopEnd, playing, peak, sel]);
+  }, [size, view, audio, buffer, stems, pins, onsets, hover, headBeat, beatTime, tx, xt, pinTime, loop, loopStart, loopEnd, playing, peak, sel, dragPins]);
 
   // a sync point's label: the measure it sits on (bar.beat when it is not on a bar line)
   const pinLabel = (p) => {
@@ -615,7 +616,7 @@ export default function SyncEditor({
     };
     const cleanup = () => {
       window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', cleanup);
-      document.body.classList.remove('dock-resizing'); dragRef.current = null;
+      document.body.classList.remove('dock-resizing'); dragRef.current = null; setDragPins([]);
       // the stems moved: a kept selection moves with them
       if (applied && group.stems.length && (e.shiftKey || wasSel)) setSel({ pins: group.pins, stems: group.stems.map(b => b + applied) });
       if (!started && !travelled) {
@@ -624,6 +625,7 @@ export default function SyncEditor({
       }
     };
     dragRef.current = true;
+    if (!isStem) setDragPins([...new Set([...group.pins, hit.id])]);
     document.body.classList.add('dock-resizing');
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', cleanup);
