@@ -404,7 +404,6 @@ function App() {
   const [freeMode, setFreeMode] = useState(false);
   const freeModeRef = useRef(false);
   freeModeRef.current = freeMode;
-  const [machineGunMode, setMachineGunMode] = useState(false);
   const [defaultVelocity, setDefaultVelocity] = useState(0.8);
   const [hoverPreview, setHoverPreview] = useState(() => {
     try {
@@ -1650,9 +1649,6 @@ setPositionModeValue(null);
       }
       if (matchesHotkey(e, hk.freeMode)) {
         setFreeMode(m => !m);
-      }
-      if (matchesHotkey(e, hk.machineGunMode) && selectedNotesRef.current.size === 0) {
-        setMachineGunMode(m => !m);
       }
       // Match by key character so shifted symbols like '?' work regardless of modifiers
       if (e.key === hk.cheatSheet.key) {
@@ -4001,9 +3997,6 @@ setPositionModeValue(null);
           title={freeMode ? 'Free mode: no grid snapping (click or press the hotkey to snap again)' : 'Snapping to the grid (click or press the hotkey for free mode)'}
           aria-label="Toggle grid snapping"
         ><Magnet size={14} />{freeMode && <span className="status-magnet-off" />}</button>
-        {machineGunMode && (
-          <span style={{ color: '#e67e22', marginLeft: 8 }}>DRAW</span>
-        )}
         <span className="status-separator" />
         <span className="toolbar-label">Vel:</span>
         <input
@@ -4282,7 +4275,6 @@ setPositionModeValue(null);
           setHoveredNote={setHoveredNote}
           verticalScroll={verticalScroll}
           setVerticalScroll={setVerticalScroll}
-          machineGunMode={machineGunMode}
           defaultVelocity={defaultVelocity}
           noteDuration={effectiveNoteLength}
           setNoteDuration={setNoteDuration}

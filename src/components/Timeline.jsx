@@ -35,7 +35,6 @@ export default function Timeline({
   selectedNotes, setSelectedNotes, stringColors, getNoteColor,
   hoveredNote, setHoveredNote,
   verticalScroll, setVerticalScroll,
-  machineGunMode = false,
   defaultVelocity = 0.8,
   noteDuration = 1,
   setNoteDuration,
@@ -96,8 +95,6 @@ export default function Timeline({
   const loopDragRef = useRef(null);
   const marqueeRef = useRef(null);
   const marqueeDidDragRef = useRef(false);
-  const [cursorMode, setCursorMode] = useState(false);
-  const cursorModeRef = useRef(false);
   const [subdivMenu, setSubdivMenu] = useState(null); // { barIndex, x, y }
   const [marquee, setMarquee] = useState(null); // { x1, y1, x2, y2 } in px relative to grid
   const [hoverPos, setHoverPos] = useState(null); // { beat, stringIndex, fret } snapped position under mouse
@@ -139,49 +136,6 @@ export default function Timeline({
     if (!result) return null;
     return { stringIndex: result.stringIndex, fret: result.fret, _newPosition: result.position };
   }, [rowHeight, position]);
-
-  // Track K key for cursor-only mode (deselect + place cursor, no note input)
-  useEffect(() => {
-    const getKey = () => (hotkeysRef.current?.cursorMode?.key || 'k').toLowerCase();
-    const setMode = (on) => { cursorModeRef.current = on; setCursorMode(on); };
-    const typing = (e) => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || '') || e.target?.isContentEditable;
-    // Not with Cmd/Ctrl/Alt: the browser never sends the key-up for those combos, which left the mode stuck on
-    // (no hover rectangle, clicks only moved the cursor).
-    const down = (e) => { if (e.key.toLowerCase() === getKey() && !e.metaKey && !e.ctrlKey && !e.altKey && !typing(e)) setMode(true); };
-    const up = (e) => { if (e.key.toLowerCase() === getKey()) setMode(false); };
-    const reset = () => setMode(false);
-    const vis = () => { if (document.hidden) reset(); };
-    document.addEventListener('keydown', down);
-    document.addEventListener('keyup', up);
-    window.addEventListener('blur', reset);
-    document.addEventListener('visibilitychange', vis);
-    return () => {
-      document.removeEventListener('keydown', down); document.removeEventListener('keyup', up);
-      window.removeEventListener('blur', reset); document.removeEventListener('visibilitychange', vis);
-    };
-  }, []);
-
-  const handleClick = useCallback((e) => {
-    if (playing) return;
-    if (draggingRef.current || noteDragRef.current) return;
-    if (marqueeDidDragRef.current) { marqueeDidDragRef.current = false; return; }
-    if (machineGunMode) return;
-
-    // K held: cursor-only mode — deselect and place cursor
-    if (cursorModeRef.current) {
-      if (!e.shiftKey) setSelectedNotes(new Set());
-      const rect = bodyRef.current.getBoundingClientRect();
-      const x = e.clientX - rect.left + bodyRef.current.scrollLeft;
-      let beat;
-      if (freeMode) {
-        beat = xToBeat(x, barSubdivisions, cellWidth, false);
-      } else {
-        const rawBeat = xToBeat(x, barSubdivisions, cellWidth, false);
-        beat = Math.round(rawBeat / snapUnit) * snapUnit;
-      }
-      if (beat >= 0 && beat < totalCols) setSelectedBeat(beat);
-    }
-  }, [setSelectedBeat, setSelectedNotes, playing, freeMode, cellWidth, snapUnit, machineGunMode, totalCols, barSubdivisions]);
 
   const handleNoteClick = useCallback((e, noteIndex) => {
     if (e.shiftKey) {
@@ -989,8 +943,8 @@ export default function Timeline({
     window.addEventListener('mouseup', onUp);
   };
 
-  // Machine gun: convert mouse Y to string+fret
-  // Marquee selection / machine gun on grid background
+  // Convert mouse Y to string+fret
+  // Marquee selection on the grid background
   const handleGridMouseDown = useCallback((e) => {
     // a fresh press: forget a 'swallow the next click' flag left over from a press whose click never came
     marqueeDidDragRef.current = false;
@@ -1058,73 +1012,8 @@ export default function Timeline({
     const x = e.clientX - rect.left + scrollLeft;
     const y = e.clientY - rect.top + scrollTop;
 
-    // Machine gun mode: paint notes by dragging
-    if (machineGunMode) {
-      const dur = noteDuration;
-      const startBeat = Math.floor(xToBeat(x, barSubdivisions, cellWidth, true) / dur) * dur;
-      const combo = yToPitch(y);
-      if (!combo) return;
-
-      saveSnapshot();
-      const painted = new Map(); // beat -> { stringIndex, fret }
-      painted.set(startBeat, combo);
-      setNotes(prev => {
-        // Remove any existing note at this beat+string, then add
-        const filtered = prev.filter(n => !(Math.abs(n.beat - startBeat) < 0.001 && n.stringIndex === combo.stringIndex));
-        return [...filtered, { stringIndex: combo.stringIndex, fret: combo.fret, beat: startBeat, duration: dur, velocity: defaultVelocity }];
-      });
-      playNote(combo.stringIndex, combo.fret, 0.15, 0.8, previewRef.current.inst, previewRef.current.vol);
-
-      const handleMouseMove = (moveE) => {
-        const mx = moveE.clientX - rect.left + bodyRef.current.scrollLeft;
-        const my = moveE.clientY - rect.top + bodyRef.current.scrollTop;
-        const moveBeat = Math.floor(xToBeat(mx, barSubdivisions, cellWidth, true) / dur) * dur;
-        const moveCombo = yToPitch(my);
-        if (!moveCombo) return;
-        if (moveBeat < 0 || moveBeat >= totalCols) return;
-
-        // Fill all beats from start to current position
-        const minBeat = Math.min(startBeat, moveBeat);
-        const maxBeat = Math.max(startBeat, moveBeat);
-        const newNotes = [];
-        for (let b = minBeat; b <= maxBeat + 0.001; b += dur) {
-          const beat = Math.round(b * 10000) / 10000; // avoid float drift
-          if (beat >= totalCols) break;
-          if (!painted.has(beat)) {
-            // Interpolate pitch between start and current mouse Y
-            const t = maxBeat > minBeat ? (beat - minBeat) / (maxBeat - minBeat) : 0;
-            const interpY = y + (my - y) * ((beat - startBeat) / (moveBeat - startBeat || 1));
-            const beatCombo = yToPitch(interpY);
-            if (beatCombo) {
-              painted.set(beat, beatCombo);
-              newNotes.push({ stringIndex: beatCombo.stringIndex, fret: beatCombo.fret, beat, duration: dur, velocity: defaultVelocity });
-              playNote(beatCombo.stringIndex, beatCombo.fret, 0.1, 0.8, previewRef.current.inst, previewRef.current.vol);
-            }
-          }
-        }
-        if (newNotes.length > 0) {
-          setNotes(prev => {
-            // Remove existing at these beats+strings
-            const beatSet = new Set(newNotes.map(n => `${n.beat.toFixed(4)}_${n.stringIndex}`));
-            const filtered = prev.filter(n => !beatSet.has(`${n.beat.toFixed(4)}_${n.stringIndex}`));
-            return [...filtered, ...newNotes];
-          });
-        }
-      };
-
-      const handleMouseUp = () => {
-        window.removeEventListener('mousemove', handleMouseMove);
-        window.removeEventListener('mouseup', handleMouseUp);
-      };
-
-      window.addEventListener('mousemove', handleMouseMove);
-      window.addEventListener('mouseup', handleMouseUp);
-      marqueeDidDragRef.current = true;
-      return;
-    }
-
     // Click-and-drag to place a note and resize its duration
-    if (!cursorModeRef.current && !e.shiftKey && e.button === 0) {
+    if (!e.shiftKey && e.button === 0) {
       let beat;
       if (freeMode) {
         beat = xToBeat(x, barSubdivisions, cellWidth, false);
@@ -1325,7 +1214,7 @@ export default function Timeline({
 
     window.addEventListener('mousemove', handleMouseMove);
     window.addEventListener('mouseup', handleMouseUp);
-  }, [playing, notes, selectedNotes, setSelectedNotes, setNotes, machineGunMode, noteDuration, saveSnapshot, yToPitch, freeMode, snapUnit, cellWidth, barSubdivisions, totalCols, defaultVelocity, setSelectedBeat, rowHeight, position, setPosition, activeInstanceScheme, activeAudio, setSelectedClips, armedTemplate, onStampTemplate]);
+  }, [playing, notes, selectedNotes, setSelectedNotes, setNotes, noteDuration, saveSnapshot, yToPitch, freeMode, snapUnit, cellWidth, barSubdivisions, totalCols, defaultVelocity, setSelectedBeat, rowHeight, position, setPosition, activeInstanceScheme, activeAudio, setSelectedClips, armedTemplate, onStampTemplate]);
 
   // Sync vertical scroll from external source (fretboard)
   useEffect(() => {
@@ -1954,7 +1843,6 @@ export default function Timeline({
             bodyRef.current = el;
             if (bodyRefExternal) bodyRefExternal.current = el;
           }}
-          onClick={handleClick}
           onMouseDown={handleGridMouseDown}
           onContextMenu={(e) => e.preventDefault()}
           onMouseMove={(e) => {
@@ -1983,7 +1871,7 @@ export default function Timeline({
             if (onTimelineHover) onTimelineHover(null);
           }}
           onScroll={(e) => { setVerticalScroll(e.target.scrollTop); setHeaderScrollLeft(e.target.scrollLeft); }}
-          style={{ flex: 1, cursor: machineGunMode ? 'cell' : undefined }}
+          style={{ flex: 1 }}
         >
         <div className="timeline-grid" style={{ width: gridWidth, height: gridTotalHeight }}>
           {/* Loop region highlight in grid */}
@@ -2309,7 +2197,7 @@ export default function Timeline({
           })}
 
           {/* Cursor hover rectangle — visible when hovering the timeline */}
-          {hoverPos && !playing && !cursorMode && (
+          {hoverPos && !playing && (
             <div
               className="cursor-hover-rect"
               style={{
