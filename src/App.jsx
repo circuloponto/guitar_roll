@@ -470,6 +470,9 @@ function App() {
   const [showFretNumbers, setShowFretNumbers] = useState(() => {
     try { return localStorage.getItem('guitar-roll-show-fret-numbers') !== 'false'; } catch { return true; }
   });
+  const [highlightPosition, setHighlightPosition] = useState(() => {
+    try { return localStorage.getItem('guitar-roll-highlight-position') !== 'false'; } catch { return true; }
+  });
   const [openDots, setOpenDots] = useState(() => {
     try { return localStorage.getItem('guitar-roll-open-dots') !== 'false'; } catch { return true; }
   });
@@ -4215,6 +4218,7 @@ setPositionModeValue(null);
           tempoMap={tempoMap}
           noteFadeFactor={NOTE_FADE_PRESETS[noteFade]}
           showFretNumbers={showFretNumbers}
+          highlightPosition={highlightPosition}
           openDots={openDots}
           openScroll={openScroll}
           selectedExtraNotes={showSelectedOnFretboard && selectedNotes.size > 0 && !playing
@@ -4501,6 +4505,8 @@ setPositionModeValue(null);
           openScroll={openScroll}
           onOpenScrollChange={(v) => { setOpenScroll(v); try { localStorage.setItem('guitar-roll-open-scroll', String(v)); } catch { /* ignore */ } }}
           showFretNumbers={showFretNumbers}
+          highlightPosition={highlightPosition}
+          onHighlightPositionChange={(v) => { setHighlightPosition(v); try { localStorage.setItem('guitar-roll-highlight-position', String(v)); } catch { /* ignore */ } }}
           onShowFretNumbersChange={(v) => { setShowFretNumbers(v); try { localStorage.setItem('guitar-roll-show-fret-numbers', String(v)); } catch { /* ignore */ } }}
           onNoteFadeChange={(v) => { setNoteFade(v); try { localStorage.setItem('guitar-roll-note-fade', v); } catch { /* ignore */ } }}
           onShowSelectedOnFretboardChange={(v) => { setShowSelectedOnFretboard(v); try { localStorage.setItem('guitar-roll-show-selected-fretboard', String(v)); } catch { /* ignore */ } }}
