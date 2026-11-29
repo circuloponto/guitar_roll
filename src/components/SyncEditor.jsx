@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { getClips, getSyncPoints, clipBeatToTime, clipTimeToBeat } from '../utils/audioClips';
 import { onsetTimes } from '../utils/beatDetect';
 import { barStartBeats } from '../utils/barLayout';
+import { matchesHotkey } from '../utils/hotkeys';
 
 const ROW_H = 18;       // each ruler row
 const HEAD_H = ROW_H * 2; // time (seconds) row + grid (bar.beat) row
@@ -14,7 +15,7 @@ const HIT = 6;          // px grab distance
 export default function SyncEditor({
   tracks, activeTrackId, tempoMap, timeSignature = [4, 4], barSubdivisions = [], selectedBeat, currentBeat, playing, getBuffer,
   onSetPin, onMovePin, onMovePinTime, onMoveStems, onMoveStem, onRemovePin, onSelectBeat, onUndo, onRedo, onSetAudioOptions, onAddAtPlayhead, onAutoSync, onClearSync, onDetectTempo,
-  loop = false, loopStart = 0, loopEnd = 0, setLoop, setLoopStart, setLoopEnd,
+  loop = false, loopStart = 0, loopEnd = 0, setLoop, setLoopStart, setLoopEnd, hotkeys,
 }) {
   const wrapRef = useRef(null);
   const canvasRef = useRef(null);
@@ -33,6 +34,19 @@ export default function SyncEditor({
   const [hover, setHover] = useState(null);
   // Shift-click selection: stems by beat, sync points by id (drawn in the accent colour, dragged together)
   const [sel, setSel] = useState({ stems: [], pins: [] });
+  // The app's Clear Selection hotkey also clears the sync editor's selection (notes + sync points).
+  const hotkeysRef = useRef(hotkeys); hotkeysRef.current = hotkeys;
+  useEffect(() => {
+    const onKey = (e) => {
+      const hk = hotkeysRef.current?.clearSelection;
+      if (!hk || !matchesHotkey(e, hk)) return;
+      const t = e.target;
+      if (t && (t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && !['range', 'checkbox', 'button'].includes(t.type)))) return;
+      setSel(sv => (sv.stems.length || sv.pins.length ? { stems: [], pins: [] } : sv));
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
   const stemBoxRef = useRef([]);
   const [snapOn, setSnapOn] = useState(true);
   const dragRef = useRef(null);

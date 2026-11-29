@@ -4034,6 +4034,7 @@ setPositionModeValue(null);
       )}
       sync={(
         <SyncEditor
+          hotkeys={hotkeys}
           tracks={tracks}
           activeTrackId={activeTrackId}
           tempoMap={tempoMap}
