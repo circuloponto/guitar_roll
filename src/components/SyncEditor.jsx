@@ -577,12 +577,14 @@ export default function SyncEditor({
     const ids = pairedTracks.map(t => t.id);
     const pinStarts = group.pins.map(id => { const p = pins.find(q => q.id === id); return p ? { id, beat: (anchor ?? 0) + p.beat } : null; }).filter(Boolean);
     const stemStarts = group.stems.slice();
+    // magnetic grid: lands exactly on a beat when within a few pixels of one, free anywhere else (Alt = never snap)
+    const mag = (b, alt) => { const r = Math.round(b); return !alt && Math.abs(b - r) * view.pps <= 9 ? r : b; };
     let applied = 0; // how far (in beats) the group has been moved so far
     const move = (ev) => {
       if (!started && Math.abs(ev.clientX - x0) < 4) return;
       travelled = true;
       const lx = ev.clientX - canvasRef.current.getBoundingClientRect().left;
-      // The line follows the pointer anywhere (hold Alt to land on round beats / measures); the
+      // The line follows the pointer anywhere and clicks onto a beat when close (Alt = no snapping); the
       // sound under it stays put, so the recording stretches or squeezes against the grid.
       const raw = view.t0 + lx / view.pps;
       if (!isStem && !multi && (ev.ctrlKey || ev.metaKey)) {
@@ -593,7 +595,7 @@ export default function SyncEditor({
         started = true;
         return;
       }
-      const primaryTo = isStem ? Math.max(0, timeBeat(Math.max(0, xt(lx)))) : Math.max(0, ev.altKey ? Math.round(raw) : raw);
+      const primaryTo = isStem ? Math.max(0, timeBeat(Math.max(0, xt(lx)))) : Math.max(0, mag(raw, ev.altKey));
       let delta = primaryTo - beat;
       // never push a selected stem before the start
       if (stemStarts.length) delta = Math.max(delta, -Math.min(...stemStarts));
@@ -601,7 +603,7 @@ export default function SyncEditor({
       if (pinStarts.length) {
         const order = [...pinStarts].sort((p, q) => (delta >= applied ? q.beat - p.beat : p.beat - q.beat));
         for (const p of order) {
-          const target = Math.max(0, p.id === hit.id || !ev.altKey ? p.beat + delta : Math.round(p.beat + delta));
+          const target = Math.max(0, p.id === hit.id ? p.beat + delta : mag(p.beat + delta, ev.altKey));
           const ok = onMovePin(audio.id, p.id, target, phase);
           if (ok === false && !started) { cleanup(); return; } // refused: leave the playhead alone
           phase = 'move';
@@ -730,7 +732,7 @@ export default function SyncEditor({
           <h5>Sync points</h5>
           <ul>
             <li><b>+ Sync point</b> (<kbd>I</kbd>) pins the playhead. <b>Auto sync</b> detects the beats and pins the bar lines (replaces existing ones; Ctrl+Z undoes). <b>Clear sync</b> removes them all.</li>
-            <li>Drag a sync line (or its handle above the rulers) to a measure: it goes exactly where you drop it (hold <kbd>Alt</kbd> to snap to the beat grid) and the recording stretches or squeezes to match.</li>
+            <li>Drag a sync line (or its handle above the rulers) to a measure: it can go anywhere, and clicks onto a beat when it gets close (hold <kbd>Alt</kbd> to turn that off) and the recording stretches or squeezes to match.</li>
             <li>Hold <kbd>Ctrl/⌘</kbd> while dragging a single sync point to keep it on its beat and slide the recording under it instead: drag to the transient that should land on the line.</li>
             <li>Right-click a sync line to remove it (right-clicking one of several selected removes them all).</li>
           </ul>
