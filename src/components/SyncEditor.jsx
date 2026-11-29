@@ -33,6 +33,13 @@ export default function SyncEditor({
     return () => { window.removeEventListener('keydown', dn); window.removeEventListener('keyup', up); window.removeEventListener('blur', off); };
   }, []);
   const [hover, setHover] = useState(null);
+  const [helpOpen, setHelpOpen] = useState(false);
+  useEffect(() => {
+    if (!helpOpen) return;
+    const k = (e) => { if (e.key === 'Escape') setHelpOpen(false); };
+    window.addEventListener('keydown', k);
+    return () => window.removeEventListener('keydown', k);
+  }, [helpOpen]);
   // Shift-click selection: stems by beat, sync points by id (drawn in the accent colour, dragged together)
   const [sel, setSel] = useState({ stems: [], pins: [] });
   // The app's Clear Selection hotkey also clears the sync editor's selection (notes + sync points).
@@ -724,7 +731,40 @@ export default function SyncEditor({
           title="Loop the region (drag on the ruler to set it)"
         >Loop</button>
         <button className="settings-btn-sm" onClick={fit} title="Fit the whole recording">Fit</button>
+        <button className={`settings-btn-sm sync-help-btn${helpOpen ? ' active' : ''}`} onClick={() => setHelpOpen(o => !o)} title="How the sync editor works" aria-label="Help">?</button>
       </div>
+      {helpOpen && (
+        <div className="sync-help" onMouseDown={(e) => e.stopPropagation()}>
+          <button className="sync-help-x" onClick={() => setHelpOpen(false)} aria-label="Close help">×</button>
+          <h4>How the sync editor works</h4>
+          <p>Sync points tie a moment in the recording to a place on the bar grid, so the grid follows the song. Stems are the vertical markers for your notes; the numbered circles are sync points.</p>
+          <h5>Sync points</h5>
+          <ul>
+            <li><b>+ Sync point</b> (<kbd>I</kbd>) pins the playhead. <b>Auto sync</b> detects the beats and pins the bar lines (replaces existing ones; Ctrl+Z undoes). <b>Clear sync</b> removes them all.</li>
+            <li>Drag a circle (or its line) to a measure: it snaps to the grid (hold <kbd>Alt</kbd> for free) and the recording stretches or squeezes to match.</li>
+            <li>Hold <kbd>Ctrl/⌘</kbd> while dragging a single circle to keep it on its beat and slide the recording under it instead: drag to the transient that should land on the line.</li>
+            <li>Remove one with its red × or by right-clicking it (right-clicking one of several selected removes them all).</li>
+          </ul>
+          <h5>Notes and selection</h5>
+          <ul>
+            <li>Drag a stem to move its notes in time.</li>
+            <li><kbd>Shift</kbd>-click stems and sync points to select several (they light up in the accent colour); drag any selected one to move them all.</li>
+            <li><kbd>Delete</kbd> / <kbd>Backspace</kbd> removes the selected sync points and the notes behind selected stems. The Clear Selection hotkey, or clicking empty space, deselects.</li>
+            <li><b>Notes: …</b> chooses which note tracks are synced with this recording.</li>
+          </ul>
+          <h5>Playhead, scrubbing and loop</h5>
+          <ul>
+            <li>Click empty space to place the playhead; drag to scrub, hearing the recording under the pointer. Hold <kbd>Alt</kbd> to listen without moving the playhead.</li>
+            <li><kbd>Alt</kbd> + <kbd>Space</kbd> + drag pans the timeline under the playhead while you hear the recording.</li>
+            <li>On the ruler (top strip), drag across empty space to set the loop region (grid-snapped, <kbd>Alt</kbd> for free) or drag an edge of it; then use <b>Loop</b>. A plain click there places the playhead.</li>
+          </ul>
+          <h5>View and tempo</h5>
+          <ul>
+            <li>Scroll to pan, <kbd>Ctrl/⌘</kbd>+scroll to zoom, <b>Fit</b> shows the whole recording. <b>Undo</b> / <b>Redo</b> cover sync edits.</li>
+            <li><b>Match tempo</b> lets the BPM move the grid while the song keeps its own speed; <b>Detect tempo</b> finds the song's tempo and puts its first beat on the grid.</li>
+          </ul>
+        </div>
+      )}
       <div className="sync-canvas-wrap" ref={wrapRef}>
         <canvas
           ref={canvasRef}
@@ -735,10 +775,6 @@ export default function SyncEditor({
           onContextMenu={(e) => e.preventDefault()}
         />
       </div>
-      <p className="sync-hint">
-        Drag a stem to nudge its notes; drag a numbered circle (or its line) to a measure: it snaps to the grid (Alt = free) and the recording stretches or squeezes to match; hold Ctrl/⌘ while dragging a circle to keep it on its beat and slide the recording under it instead (drag to the transient that should land on the line); + Sync point (I) pins the playhead. Shift-click notes and sync points to select several (they light up in the accent colour) and drag one to move them all; click empty space to deselect. Drag on the ruler to set the loop region. Scroll to pan,
-        Ctrl/⌘+scroll to zoom, click to place the playhead, right-click a yellow line to remove it.
-      </p>
     </div>
   );
 }
