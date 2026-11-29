@@ -389,9 +389,13 @@ export default function SyncEditor({
         const a = Math.max(0, lx0), b = Math.min(size.w, lx1);
         g.fillStyle = loop ? 'rgba(90,170,255,0.16)' : 'rgba(255,255,255,0.07)';
         g.fillRect(a, TOP_H + ROW_H, b - a, size.h - TOP_H - ROW_H);
+        // the loop bar lives in the measure-number row (like Logic): drag its body to move it, its ends to resize it
+        g.fillStyle = loop ? 'rgba(90,170,255,0.42)' : 'rgba(255,255,255,0.2)';
+        g.beginPath(); g.roundRect(a, TOP_H + ROW_H + 2, Math.max(2, b - a), ROW_H - 3, 4); g.fill();
+        g.fillStyle = loop ? 'rgba(120,190,255,0.95)' : 'rgba(255,255,255,0.55)';
+        g.fillRect(lx0 - 1, TOP_H + ROW_H + 2, 3, ROW_H - 3); g.fillRect(lx1 - 2, TOP_H + ROW_H + 2, 3, ROW_H - 3);
         g.fillStyle = loop ? 'rgba(90,170,255,0.55)' : 'rgba(255,255,255,0.3)';
-        g.fillRect(a, TOP_H + ROW_H, b - a, 4);
-        g.fillRect(lx0 - 1, TOP_H + ROW_H, 3, size.h - TOP_H - ROW_H); g.fillRect(lx1 - 2, TOP_H + ROW_H, 3, size.h - TOP_H - ROW_H);
+        g.fillRect(lx0 - 1, HEAD_H, 2, size.h - HEAD_H); g.fillRect(lx1 - 1, HEAD_H, 2, size.h - HEAD_H);
       }
     }
 
@@ -496,8 +500,10 @@ export default function SyncEditor({
       let mode = 'new';
       if (hasRegion && Math.abs(x - lxA) < 7) mode = 'left';
       else if (hasRegion && Math.abs(x - lxB) < 7) mode = 'right';
+      else if (hasRegion && localY(e) >= TOP_H + ROW_H && x > lxA && x < lxB) mode = 'move';
       const x0 = e.clientX;
       const startBeat = Math.max(0, timeBeat(xt(x)));
+      const ls0 = loopStart, le0 = loopEnd;
       let moved = false;
       const snapB = (b, alt) => (alt ? b : Math.round(b));
       const mv = (ev) => {
@@ -507,6 +513,10 @@ export default function SyncEditor({
         const b = Math.max(0, snapB(timeBeat(xt(lx)), ev.altKey));
         if (mode === 'left') setLoopStart(Math.min(b, loopEnd - 1));
         else if (mode === 'right') setLoopEnd(Math.max(b, loopStart + 1));
+        else if (mode === 'move') {
+          const len = le0 - ls0, st = Math.max(0, ls0 + (b - snapB(startBeat, ev.altKey)));
+          setLoopStart(st); setLoopEnd(st + len);
+        }
         else {
           const a = snapB(startBeat, ev.altKey);
           setLoopStart(Math.min(a, b)); setLoopEnd(Math.max(Math.max(a, b), Math.min(a, b) + 1));
@@ -749,7 +759,7 @@ export default function SyncEditor({
           <ul>
             <li>Click empty space to place the playhead; drag to scrub, hearing the recording under the pointer. Hold <kbd>Alt</kbd> to listen without moving the playhead.</li>
             <li><kbd>Alt</kbd> + <kbd>Space</kbd> + drag pans the timeline under the playhead while you hear the recording.</li>
-            <li>On the ruler (top strip), drag across empty space to set the loop region (grid-snapped, <kbd>Alt</kbd> for free) or drag an edge of it. The loop switches on by itself. A plain click there places the playhead.</li>
+            <li>On the ruler (top strip), drag across empty space to set the loop region (grid-snapped, <kbd>Alt</kbd> for free). The loop bar sits in the measure-number row: drag its ends to resize it, or drag its body to move it. The loop switches on by itself. A plain click there places the playhead.</li>
           </ul>
           <h5>View and tempo</h5>
           <ul>
