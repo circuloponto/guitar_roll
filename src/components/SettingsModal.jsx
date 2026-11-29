@@ -1411,6 +1411,9 @@ export default function SettingsModal({ appState, onApplyState, onClose, onHotke
 function HotkeysPage({ onHotkeysChange }) {
   const [hotkeys, setHotkeys] = useState(loadHotkeys);
   const [recording, setRecording] = useState(null); // hotkey id being recorded
+  const [search, setSearch] = useState('');
+  const qWords = search.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const matchesSearch = (...parts) => { const t = parts.filter(Boolean).join(' ').toLowerCase(); return qWords.every(w => t.includes(w)); };
   const conflicts = findConflicts(hotkeys);
 
   const handleRecord = (id) => {
@@ -1459,6 +1462,16 @@ function HotkeysPage({ onHotkeysChange }) {
         <p className="settings-desc" style={{ margin: 0 }}>Click a key to rebind it. Hover a shortcut for details.</p>
         <button className="settings-btn" onClick={handleReset}>Reset to Defaults</button>
       </div>
+      <input
+        className="settings-input"
+        type="search"
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+        onKeyDown={(e) => { if (e.key === 'Escape' && search) { e.stopPropagation(); setSearch(''); } }}
+        placeholder="Search shortcuts by name or key (e.g. “zoom”, “alt”, “ctrl + z”)…"
+        spellCheck={false}
+        style={{ width: '100%', boxSizing: 'border-box', margin: '8px 0' }}
+      />
 
         {conflicts.length > 0 && (
           <div className="hotkey-conflicts">
@@ -1474,6 +1487,7 @@ function HotkeysPage({ onHotkeysChange }) {
           {EDITABLE_HOTKEYS.map(id => {
             const hk = hotkeys[id];
             if (!hk) return null;
+            if (qWords.length && !matchesSearch(hk.label, hk.description, formatHotkey(hk))) return null;
             const isRecording = recording === id;
             const hasConflict = conflicts.some(c => c.id1 === id || c.id2 === id);
             return (
@@ -1499,7 +1513,7 @@ function HotkeysPage({ onHotkeysChange }) {
             { label: 'Copy', display: 'Ctrl + C' },
             { label: 'Paste', display: 'Ctrl + V' },
             ...(REFERENCE_ACTIONS || []),
-          ].map((a, i) => (
+          ].filter(a => !qWords.length || matchesSearch(a.label, a.description, a.display)).map((a, i) => (
             <div key={`ref-${i}`} className="hotkey-row" title={a.description}>
               <span className="hotkey-label">{a.label}</span>
               <span className="hotkey-key fixed">{a.display}</span>

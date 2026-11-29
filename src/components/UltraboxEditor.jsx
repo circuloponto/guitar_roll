@@ -13,6 +13,7 @@ const TYPES = [[0, 'Chip wave'], [4, 'Drumset'], [1, 'FM (4 operators)'], [11, '
 const FILTER_TYPES = [[0, 'low-pass'], [1, 'high-pass'], [2, 'peak']];
 const CLIP_KEY = 'guitar-roll-ub-clipboard';
 
+import SearchSelect from './SearchSelect';
 const B = () => window.beepbox;
 const names = (list) => list.map((o, i) => [i, typeof o === 'string' ? o : o.name]);
 
@@ -35,11 +36,17 @@ function Slide({ value, min, max, step = 1, onChange, title, carrier, mid }) {
 function Sel({ value, options, onChange, groups, className = '' }) {
   return (
     <div className={`selectContainer ${className}`}>
+      {groups ? (
+        <SearchSelect fill className="settings-input" title="Click and type to search" placeholder="Search instruments…" value={value}
+          options={groups.flatMap(([g, list]) => list.map(([v, l]) => ({ value: v, label: l, group: g })))}
+          onChange={onChange} />
+      ) : (
       <select value={value} onChange={(e) => onChange(e.target.value)}>
         {groups
           ? groups.map(([g, list]) => (<optgroup key={g} label={g}>{list.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</optgroup>))
           : options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
       </select>
+      )}
     </div>
   );
 }

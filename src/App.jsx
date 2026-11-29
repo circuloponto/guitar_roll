@@ -16,6 +16,7 @@ import { ensureReady as ensureStretchReady, createStretchNode, setStretchTempo, 
 import { putAudioFile, getAudioFile, deleteAudioFile } from './utils/audioStore';
 import { parseMidi, midiToGuitarNotes } from './utils/midiImport';
 import { stateFromUrl, writeStateToUrl, getSessionState, saveAutosave, loadAutosave, listColorSchemes, loadSessionSchemeState, saveSessionSchemeState } from './utils/storage';
+import SearchSelect from './components/SearchSelect';
 import { loadHotkeys, matchesHotkey, formatHotkey, REFERENCE_ACTIONS } from './utils/hotkeys';
 import { refingerNotes, refingerNotesOctave, countInPosition, bestPosition } from './utils/position';
 import { detectBeats, fitTempo } from './utils/beatDetect';
@@ -514,6 +515,10 @@ function App() {
   hotkeysRef.current = hotkeys;
   const [hoveredNote, setHoveredNote] = useState(null); // { stringIndex, fret }
   const [showCheatSheet, setShowCheatSheet] = useState(false);
+  const [cheatQuery, setCheatQuery] = useState('');
+  const cheatInputRef = useRef(null);
+  // Focus the search box a moment after opening, so the '?' that opened the sheet is not typed into it.
+  useEffect(() => { if (!showCheatSheet) return; setCheatQuery(''); const t = setTimeout(() => cheatInputRef.current?.focus(), 60); return () => clearTimeout(t); }, [showCheatSheet]);
   const [showSubdivDial, setShowSubdivDial] = useState(false);
   const subdivDialRef = useRef(null);
   const [showInstanceColorMenu, setShowInstanceColorMenu] = useState(false);
@@ -3642,12 +3647,15 @@ setPositionModeValue(null);
     instrument: (
 <span className="tb-group">
 <span className="toolbar-label">Inst:</span>
-        <select
-          className="duration-select"
+        <SearchSelect
           value={activeTrack?.instrument || instrument}
-          title="Instrument"
-          onChange={(e) => {
-            const inst = e.target.value;
+          title="Instrument (click, or just type, to search)"
+          placeholder="Search instruments…"
+          options={[
+            ...Object.entries(instrumentList).filter(([, inst]) => !inst.group).map(([id, inst]) => ({ value: id, label: inst.label })),
+            ...Object.entries(instrumentList).filter(([, inst]) => inst.group).map(([id, inst]) => ({ value: id, label: inst.label, group: inst.group })),
+          ]}
+          onChange={(inst) => {
             if (isUltrabox(inst)) loadUltrabox().then(() => playNote(1, 3, 0.6, 0.8, inst)).catch(() => {});
             setInstrument(inst);
             setInstrumentState(inst);
@@ -3655,18 +3663,7 @@ setPositionModeValue(null);
               t.id === activeTrackId ? { ...t, instrument: inst } : t
             ));
           }}
-        >
-          {Object.entries(instrumentList).filter(([, inst]) => !inst.group).map(([id, inst]) => (
-            <option key={id} value={id}>{inst.label}</option>
-          ))}
-          {[...new Set(Object.values(instrumentList).map(i => i.group).filter(Boolean))].map(group => (
-            <optgroup key={group} label={group}>
-              {Object.entries(instrumentList).filter(([, inst]) => inst.group === group).map(([id, inst]) => (
-                <option key={id} value={id}>{inst.label}</option>
-              ))}
-            </optgroup>
-          ))}
-        </select>
+        />
 </span>
     ),
     new: (
@@ -4340,36 +4337,39 @@ setPositionModeValue(null);
 
       {/* Cheat Sheet Overlay */}
       {showCheatSheet && (
-        <div className="cheatsheet-overlay" onClick={() => setShowCheatSheet(false)}>
+        <div className="cheatsheet-overlay" onClick={() => { setShowCheatSheet(false); setCheatQuery(''); }}>
           <div className="cheatsheet" onClick={(e) => e.stopPropagation()}>
             <h2 className="cheatsheet-title">Keyboard Shortcuts</h2>
+            <input
+              className="settings-input"
+              ref={cheatInputRef}
+              type="search"
+              value={cheatQuery}
+              onChange={(e) => setCheatQuery(e.target.value)}
+              onKeyDown={(e) => { e.stopPropagation(); if (e.key === 'Escape' || (e.key === '?' && !cheatQuery)) { e.preventDefault(); setShowCheatSheet(false); setCheatQuery(''); } }}
+              placeholder="Search shortcuts (name or key)…"
+              spellCheck={false}
+              style={{ width: '100%', boxSizing: 'border-box', marginBottom: 10 }}
+            />
             <div className="cheatsheet-grid">
-              {Object.entries(hotkeys).filter(([, h]) => !h.wheel).map(([id, h]) => (
-                <div key={id} className="cheatsheet-row">
-                  <span className="cheatsheet-key">{formatHotkey(h)}</span>
-                  <span className="cheatsheet-desc">{h.label}</span>
-                </div>
-              ))}
-              <div className="cheatsheet-row">
-                <span className="cheatsheet-key">Shift + Click</span>
-                <span className="cheatsheet-desc">Multi-select notes</span>
-              </div>
-              <div className="cheatsheet-row">
-                <span className="cheatsheet-key">Right Click</span>
-                <span className="cheatsheet-desc">Delete note</span>
-              </div>
-              {REFERENCE_ACTIONS.map((a, i) => (
-                <div key={`ref-${i}`} className="cheatsheet-row">
-                  <span className="cheatsheet-key">{a.display}</span>
-                  <span className="cheatsheet-desc">{a.label}</span>
-                </div>
-              ))}
-              {Object.entries(hotkeys).filter(([, h]) => h.wheel).map(([id, h]) => (
-                <div key={id} className="cheatsheet-row">
-                  <span className="cheatsheet-key">{formatHotkey(h)}</span>
-                  <span className="cheatsheet-desc">{h.label}</span>
-                </div>
-              ))}
+              {(() => {
+                const words = cheatQuery.trim().toLowerCase().split(/\s+/).filter(Boolean);
+                const hit = (...p) => { const t = p.filter(Boolean).join(' ').toLowerCase(); return words.every(w => t.includes(w)); };
+                const rowsAll = [
+                  ...Object.entries(hotkeys).filter(([, h]) => !h.wheel).map(([id, h]) => ({ k: id, key: formatHotkey(h), desc: h.label, more: h.description })),
+                  { k: 'sc', key: 'Shift + Click', desc: 'Multi-select notes' },
+                  { k: 'rc', key: 'Right Click', desc: 'Delete note' },
+                  ...REFERENCE_ACTIONS.map((a, i) => ({ k: `ref-${i}`, key: a.display, desc: a.label, more: a.description })),
+                  ...Object.entries(hotkeys).filter(([, h]) => h.wheel).map(([id, h]) => ({ k: id, key: formatHotkey(h), desc: h.label, more: h.description })),
+                ].filter(r => !words.length || hit(r.desc, r.key, r.more));
+                if (!rowsAll.length) return <div style={{ color: 'var(--mute)', padding: 8 }}>No shortcut matches “{cheatQuery}”</div>;
+                return rowsAll.map(r => (
+                  <div key={r.k} className="cheatsheet-row">
+                    <span className="cheatsheet-key">{r.key}</span>
+                    <span className="cheatsheet-desc">{r.desc}</span>
+                  </div>
+                ));
+              })()}
             </div>
             <div style={{ textAlign: 'center', marginTop: 12, color: 'var(--mute)', fontSize: 11 }}>
               Press <b>?</b> or click outside to close
