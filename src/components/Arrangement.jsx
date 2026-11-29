@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
+import Marquee from './Marquee';
 import { Eye, EyeOff, Volume2, VolumeX, MoreHorizontal } from 'lucide-react';
 import ConfirmDialog from './ConfirmDialog';
 import { TrackControls, TrackMenu } from './TrackParts';
@@ -558,9 +559,9 @@ export default function Arrangement({
                   onClick={(e) => e.stopPropagation()}
                 />
               ) : (
-                <span className="arr-name" title={`${r.track.name} (double-click to rename)`} onDoubleClick={(e) => { e.stopPropagation(); setEditingId(r.track.id); setEditName(r.track.name); }}>
+                <Marquee className="arr-name" title={`${r.track.name} (double-click to rename)`} onDoubleClick={(e) => { e.stopPropagation(); setEditingId(r.track.id); setEditName(r.track.name); }}>
                   {r.track.type === 'audio' ? '🎵 ' : ''}{r.track.name}
-                </span>
+                </Marquee>
               )}
               {(() => {
                 // one speaker: on = you will hear this track, off = muted or silenced by another track's solo

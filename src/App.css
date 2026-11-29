@@ -3875,3 +3875,10 @@ html[data-piano-size='hidden'] .piano-key-label { display: none; }
 .template-row.drop-after::after, .folder-row.drop-after::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--accent); }
 .folder-row.drop-inside { outline: 1px solid var(--accent); background: color-mix(in srgb, var(--accent) 20%, transparent); }
 .templates-search-empty { padding: 8px 12px; color: var(--soft); }
+
+/* Marquee: text that pans only when it does not fit */
+.marquee { overflow: hidden; text-overflow: clip; white-space: nowrap; min-width: 0; }
+.marquee-in { display: inline-block; white-space: nowrap; }
+.marquee-run > .marquee-in { animation: marquee-pan var(--mq-t, 6s) linear infinite alternate; }
+@keyframes marquee-pan { 0%, 14% { transform: translateX(0); } 86%, 100% { transform: translateX(var(--mq-d)); } }
+@media (prefers-reduced-motion: reduce) { .marquee-run > .marquee-in { animation: none; } .marquee { text-overflow: ellipsis; } }

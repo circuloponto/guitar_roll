@@ -1,4 +1,5 @@
 import { useState, useEffect, Fragment } from 'react';
+import Marquee from './Marquee';
 import { Eye, EyeOff, Volume2, VolumeX } from 'lucide-react';
 import { getAllInstruments } from '../utils/audio';
 import ConfirmDialog from './ConfirmDialog';
@@ -232,12 +233,12 @@ export default function TrackStrip({
                       autoFocus
                     />
                   ) : (
-                    <span
+                    <Marquee
                       className="track-row-name-text"
                       onDoubleClick={(e) => { e.stopPropagation(); startRename(track); }}
                     >
                       {track.name}
-                    </span>
+                    </Marquee>
                   )}
                   <span className="track-row-inst">{instLabel}</span>
                 </div>

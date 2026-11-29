@@ -1,4 +1,5 @@
 import { prepareScrub, scrubTarget, scrubHold, scrubStop } from '../utils/scrubVoice';
+import Marquee from './Marquee';
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { getClips, getSyncPoints, clipBeatToTime, clipTimeToBeat } from '../utils/audioClips';
 import { onsetTimes } from '../utils/beatDetect';
@@ -663,7 +664,7 @@ export default function SyncEditor({
             {audioList.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
           </select>
         ) : (
-          <span className="sync-title">{audio ? audio.name : 'No audio track'}</span>
+          <Marquee className="sync-title">{audio ? audio.name : 'No audio track'}</Marquee>
         )}
         {audio && (
           <span className="sync-pair">

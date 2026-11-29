@@ -1,4 +1,5 @@
 import { startTicker } from './utils/ticker';
+import { MarqueeInput } from './components/Marquee';
 import { useState, useCallback, useRef, useEffect, useMemo, Fragment } from 'react';
 import Fretboard from './components/Fretboard';
 import Timeline from './components/Timeline';
@@ -3600,7 +3601,7 @@ setPositionModeValue(null);
   // Every toolbar control, by id; which ones show, and in what order, is the toolbar config.
   const toolbarNodes = {
     name: (
-<input
+<MarqueeInput
           className="project-name"
           value={projectName}
           onChange={(e) => setProjectName(e.target.value)}

@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
+import Marquee from './Marquee';
 
 // Song tab strip with colored, collapsible tab groups. Drag a tab to reorder it, onto a
 // group pill to join that group, or past the last tab to leave its group. Drag a group
@@ -154,7 +155,7 @@ export default function SongTabs({
         onContextMenu={(e) => { e.preventDefault(); setMenu({ kind: 'tab', id: song.id, x: e.clientX, y: e.clientY }); }}
         title={`${song.name} · double-click to rename, drag to reorder, right-click for options`}
       >
-        {renaming ? editInput('song-tab-rename') : <span className="song-tab-name">{song.name}</span>}
+        {renaming ? editInput('song-tab-rename') : <Marquee className="song-tab-name">{song.name}</Marquee>}
         {songs.length > 1 && (
           <button
             type="button"
