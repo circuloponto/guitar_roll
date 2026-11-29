@@ -1018,6 +1018,13 @@ function App() {
       : x)));
   }, [saveSnapshot, setTracksTracked]);
 
+  const deleteStemsNotes = useCallback((trackIds, beats) => {
+    saveSnapshot();
+    setTracksTracked(prev => prev.map(x => (trackIds.includes(x.id) && x.notes
+      ? { ...x, notes: x.notes.filter(n => !beats.some(b => Math.abs(n.beat - b) < 1e-3)) }
+      : x)));
+  }, [saveSnapshot, setTracksTracked]);
+
   // Move a sync point along the grid: it keeps the sound it pins (its time) and takes the timeline beat
   // `toBeat`, so the recording stretches or squeezes between its neighbours.
   const setPinBeat = useCallback((trackId, pinId, toBeat, phase) => {
@@ -2126,6 +2133,11 @@ setPositionModeValue(null);
         : n
     ));
   }, [selectedBeat, setNotesDrag]);
+
+  // Several selected notes edited together from the fretboard's duration / move modes: patches = Map(noteIndex -> fields).
+  const handleGroupEdit = useCallback((patches) => {
+    setNotesDrag(prev => prev.map((n, i) => (patches.has(i) ? { ...n, ...patches.get(i) } : n)));
+  }, [setNotesDrag]);
 
   const handleBeatChange = useCallback((stringIndex, fret, fromBeat, toBeat) => {
     setNotesDrag(prev => prev.map(n =>
@@ -4047,6 +4059,7 @@ setPositionModeValue(null);
           onSetPin={setPinForBeat}
           onMoveStem={moveStemNotes}
           onMoveStems={moveStemsNotes}
+          onDeleteStems={deleteStemsNotes}
           onMovePin={setPinBeat}
           onMovePinTime={setPinTime}
           loop={loop} loopStart={loopStart} loopEnd={loopEnd}
@@ -4077,6 +4090,7 @@ setPositionModeValue(null);
           onMoveNote={handleMoveNote}
           onDurationChange={handleNoteDurationChange}
           onBeatChange={handleBeatChange}
+          onGroupEdit={handleGroupEdit}
           saveSnapshot={saveSnapshot}
           commitDrag={commitDrag}
           freeMode={freeMode}

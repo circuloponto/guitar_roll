@@ -14,7 +14,7 @@ const HIT = 6;          // px grab distance
 // create and align many sync points by hand. Sync points are the yellow lines (right-click removes).
 export default function SyncEditor({
   tracks, activeTrackId, tempoMap, timeSignature = [4, 4], barSubdivisions = [], selectedBeat, currentBeat, playing, getBuffer,
-  onSetPin, onMovePin, onMovePinTime, onMoveStems, onMoveStem, onRemovePin, onSelectBeat, onUndo, onRedo, onSetAudioOptions, onAddAtPlayhead, onAutoSync, onClearSync, onDetectTempo,
+  onSetPin, onMovePin, onMovePinTime, onMoveStems, onDeleteStems, onMoveStem, onRemovePin, onSelectBeat, onUndo, onRedo, onSetAudioOptions, onAddAtPlayhead, onAutoSync, onClearSync, onDetectTempo,
   loop = false, loopStart = 0, loopEnd = 0, setLoop, setLoopStart, setLoopEnd, hotkeys,
 }) {
   const wrapRef = useRef(null);
@@ -71,6 +71,23 @@ export default function SyncEditor({
     return auto ? [auto] : [];
   }, [noteTrackList, pairedIds, activeTrackId]);
   const noteSource = useMemo(() => pairedTracks.flatMap(t => t.notes), [pairedTracks]);
+  // Delete / Backspace (the app's delete-notes hotkeys) removes the selected sync points and the notes of the selected stems.
+  const delRef = useRef({}); delRef.current = { sel, audio, pairedTracks, onRemovePin, onDeleteStems, hotkeys };
+  useEffect(() => {
+    const onKey = (e) => {
+      const { sel: sv, audio: au, pairedTracks: pt, onRemovePin: rp, onDeleteStems: ds, hotkeys: hk } = delRef.current;
+      if (!hk || !au || !(matchesHotkey(e, hk.deleteNotes) || matchesHotkey(e, hk.deleteNotesAlt))) return;
+      if (!sv.stems.length && !sv.pins.length) return;
+      const t = e.target;
+      if (t && (t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && !['range', 'checkbox', 'button'].includes(t.type)))) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      sv.pins.forEach(id => rp && rp(au.id, id));
+      if (sv.stems.length && ds) ds(pt.map(x => x.id), sv.stems);
+      setSel({ stems: [], pins: [] });
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, []);
   const buffer = audio ? getBuffer(audio.id) : null;
   const duration = buffer ? buffer.duration : (audio?.audioDuration || 0);
   const clip = audio ? getClips(audio)[0] : null;

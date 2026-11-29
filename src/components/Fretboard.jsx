@@ -76,7 +76,7 @@ const TOTAL_CELLS = NUM_FRETS + 1;
 
 
 
-export default function Fretboard({ onNoteClick, onAdjacentClick, onMoveNote, onDurationChange, onBeatChange, saveSnapshot, commitDrag, freeMode = false, totalBeats, activeNotes = [], selectedExtraNotes = [], backgroundActiveNotes = [], playingNotes = [], playheadBeatRef = null, tempoMap = null, noteFadeFactor = 1, showFretNumbers = true, openDots = true, openScroll = true, stringColors, getNoteColor, hoveredNote, setHoveredNote, hotkeys, hoverPreview = false, hoverVolume = 0.3, previewInstrument, previewVolume = 1, snapUnit = 1, fretboardZoom = 1, setFretboardZoom, voicingPreview, fingeringMode = false, onExitFingeringMode, onDeleteNote, onDeleteNotes, notes = [], selectedBeat, selectedNotes, setSelectedNotes, autoScroll, hoverPill, timelineBodyRef, timelineZoom = 1, barSubdivisions = 4, position = 0, setPosition, setPlayheadPreview, setSelectedBeat, fretboardAutoForward = false, swing, swungDisplay, playing = false, positionMode = false, positionModeValue = null }) {
+export default function Fretboard({ onNoteClick, onAdjacentClick, onMoveNote, onDurationChange, onBeatChange, saveSnapshot, commitDrag, freeMode = false, totalBeats, activeNotes = [], selectedExtraNotes = [], backgroundActiveNotes = [], playingNotes = [], playheadBeatRef = null, tempoMap = null, noteFadeFactor = 1, showFretNumbers = true, openDots = true, openScroll = true, stringColors, getNoteColor, hoveredNote, setHoveredNote, hotkeys, hoverPreview = false, onGroupEdit, hoverVolume = 0.3, previewInstrument, previewVolume = 1, snapUnit = 1, fretboardZoom = 1, setFretboardZoom, voicingPreview, fingeringMode = false, onExitFingeringMode, onDeleteNote, onDeleteNotes, notes = [], selectedBeat, selectedNotes, setSelectedNotes, autoScroll, hoverPill, timelineBodyRef, timelineZoom = 1, barSubdivisions = 4, position = 0, setPosition, setPlayheadPreview, setSelectedBeat, fretboardAutoForward = false, swing, swungDisplay, playing = false, positionMode = false, positionModeValue = null }) {
   const previewRef = useRef({}); previewRef.current = { inst: previewInstrument, vol: previewVolume };
   const FRET_HEIGHT = BASE_FRET_HEIGHT * fretboardZoom;
   const GRID_HEIGHT = TOTAL_CELLS * FRET_HEIGHT;
@@ -350,6 +350,12 @@ export default function Fretboard({ onNoteClick, onAdjacentClick, onMoveNote, on
 
         saveSnapshot();
         const isFree = freeMode;
+        // Several notes selected and the clicked one is among them: edit them all together.
+        const groupHit = (selectedNotes && selectedNotes.size > 1) ? notesAtCell(result.stringIndex, result.fret).find(i => selectedNotes.has(i)) : undefined;
+        const group = (groupHit != null && onGroupEdit)
+          ? [...selectedNotes].filter(i => notes[i]).map(i => ({ i, beat: notes[i].beat, duration: notes[i].duration || 1 }))
+          : null;
+        const anchorG = group ? group.find(g => g.i === groupHit) : null;
 
         let lastMouseX = e.clientX;
         const runDurationMove = () => {
@@ -358,6 +364,18 @@ export default function Fretboard({ onNoteClick, onAdjacentClick, onMoveNote, on
           const scrollDelta = (timelineBodyRef?.current?.scrollLeft ?? 0) - d.startScrollX;
           const dx = (lastMouseX - d.startX) + scrollDelta;
           const dBeats = dx / CELL_WIDTH;
+          if (group) {
+            const snapD = isFree ? dBeats : Math.round(dBeats / snapUnit) * snapUnit;
+            const patches = new Map();
+            group.forEach(g => patches.set(g.i, { duration: Math.max(isFree ? 0.1 : snapUnit, Math.min(totalBeats - g.beat, g.duration + snapD)) }));
+            const nd = patches.get(anchorG.i).duration;
+            setDurationDrag({ stringIndex: d.stringIndex, fret: d.fret, duration: nd });
+            d.duration = nd;
+            onGroupEdit(patches);
+            const tailG = beatToClientX(d.noteBeat + nd);
+            if (tailG) timelineAutoPan.update(tailG.clientX, tailG.safeY);
+            return;
+          }
           const rawDuration = d.startDuration + dBeats;
           const snap = snapUnit;
           const newDuration = isFree
@@ -429,6 +447,12 @@ export default function Fretboard({ onNoteClick, onAdjacentClick, onMoveNote, on
         });
         saveSnapshot();
         const isFree = freeMode;
+        // Several notes selected and the clicked one is among them: edit them all together.
+        const groupHit = (selectedNotes && selectedNotes.size > 1) ? notesAtCell(result.stringIndex, result.fret).find(i => selectedNotes.has(i)) : undefined;
+        const group = (groupHit != null && onGroupEdit)
+          ? [...selectedNotes].filter(i => notes[i]).map(i => ({ i, beat: notes[i].beat, duration: notes[i].duration || 1 }))
+          : null;
+        const anchorG = group ? group.find(g => g.i === groupHit) : null;
 
         let lastMouseX = e.clientX;
         const runMoveMove = () => {
@@ -437,6 +461,24 @@ export default function Fretboard({ onNoteClick, onAdjacentClick, onMoveNote, on
           const scrollDelta = (timelineBodyRef?.current?.scrollLeft ?? 0) - d.startScrollX;
           const dx = (lastMouseX - d.startX) + scrollDelta;
           const dBeats = dx / CELL_WIDTH;
+          if (group) {
+            let delta = isFree ? dBeats : Math.round(dBeats / snapUnit) * snapUnit;
+            const lo = Math.max(...group.map(g => -g.beat));
+            const hi = Math.min(...group.map(g => totalBeats - g.duration - g.beat));
+            delta = Math.max(lo, Math.min(Math.max(lo, hi), delta));
+            const newAnchor = anchorG.beat + delta;
+            if (newAnchor !== d.currentBeat) {
+              const patches = new Map();
+              group.forEach(g => patches.set(g.i, { beat: g.beat + delta }));
+              onGroupEdit(patches);
+              d.currentBeat = newAnchor;
+              setMoveDrag({ stringIndex: d.stringIndex, fret: d.fret, beat: newAnchor });
+              if (setSelectedBeat) setSelectedBeat(newAnchor);
+            }
+            const edgeG = beatToClientX(dx >= 0 ? d.currentBeat + (d.noteDuration || 1) : d.currentBeat);
+            if (edgeG) timelineAutoPan.update(edgeG.clientX, edgeG.safeY);
+            return;
+          }
           const rawBeat = d.startBeat + dBeats;
           const snap = snapUnit;
           const newBeat = isFree
@@ -486,7 +528,7 @@ export default function Fretboard({ onNoteClick, onAdjacentClick, onMoveNote, on
       setDragNote(result);
       e.preventDefault();
     }
-  }, [getStringAndFret, activeNotes, durationMode, moveMode, adjacentMode, freeMode, onDurationChange, onBeatChange, fingeringMode, notes, selectedBeat, selectedNotes, setSelectedNotes, notesAtCell, rightGutterPx]);
+  }, [getStringAndFret, activeNotes, durationMode, moveMode, adjacentMode, freeMode, onDurationChange, onBeatChange, onGroupEdit, totalBeats, snapUnit, fingeringMode, notes, selectedBeat, selectedNotes, setSelectedNotes, notesAtCell, rightGutterPx]);
 
   const handleMouseUp = useCallback((e) => {
     if (marqueeGestureRef.current) { marqueeGestureRef.current = false; return; }
