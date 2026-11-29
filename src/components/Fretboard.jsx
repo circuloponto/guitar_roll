@@ -650,7 +650,7 @@ export default function Fretboard({ onNoteClick, onAdjacentClick, onMoveNote, on
           : moveMode ? <span style={{ color: 'var(--amber)' }}>Move Mode ({hotkeys ? formatHotkey(hotkeys.moveMode) : 'M'})</span>
           : adjacentMode ? <span style={{ color: '#2ecc71' }}>Adjacent Mode ({hotkeys ? formatHotkey(hotkeys.adjacentMode) : 'A'})</span>
           : noteName || '\u00A0'}
-                  <span className="fretboard-roman-badge" title="Position (roman)">{['O','I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII','XIII','XIV','XV','XVI','XVII','XVIII','XIX','XX','XXI','XXII','XXIII','XXIV'][Math.min(positionMode && positionModeValue != null ? positionModeValue : position, 24)]}</span>
+                  <span className="fretboard-roman-badge" title="Position (roman)"><small>POS:</small> {['O','I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII','XIII','XIV','XV','XVI','XVII','XVIII','XIX','XX','XXI','XXII','XXIII','XXIV'][Math.min(positionMode && positionModeValue != null ? positionModeValue : position, 24)]}</span>
       </div>
       <div
         className="fretboard-scroll"
