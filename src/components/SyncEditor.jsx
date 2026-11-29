@@ -582,7 +582,7 @@ export default function SyncEditor({
       if (!started && Math.abs(ev.clientX - x0) < 4) return;
       travelled = true;
       const lx = ev.clientX - canvasRef.current.getBoundingClientRect().left;
-      // The line follows the pointer along the grid and lands on round beats / measures (Alt = free); the
+      // The line follows the pointer anywhere (hold Alt to land on round beats / measures); the
       // sound under it stays put, so the recording stretches or squeezes against the grid.
       const raw = view.t0 + lx / view.pps;
       if (!isStem && !multi && (ev.ctrlKey || ev.metaKey)) {
@@ -593,7 +593,7 @@ export default function SyncEditor({
         started = true;
         return;
       }
-      const primaryTo = isStem ? Math.max(0, timeBeat(Math.max(0, xt(lx)))) : Math.max(0, ev.altKey ? raw : Math.round(raw));
+      const primaryTo = isStem ? Math.max(0, timeBeat(Math.max(0, xt(lx)))) : Math.max(0, ev.altKey ? Math.round(raw) : raw);
       let delta = primaryTo - beat;
       // never push a selected stem before the start
       if (stemStarts.length) delta = Math.max(delta, -Math.min(...stemStarts));
@@ -601,7 +601,7 @@ export default function SyncEditor({
       if (pinStarts.length) {
         const order = [...pinStarts].sort((p, q) => (delta >= applied ? q.beat - p.beat : p.beat - q.beat));
         for (const p of order) {
-          const target = Math.max(0, p.id === hit.id || ev.altKey ? p.beat + delta : Math.round(p.beat + delta));
+          const target = Math.max(0, p.id === hit.id || !ev.altKey ? p.beat + delta : Math.round(p.beat + delta));
           const ok = onMovePin(audio.id, p.id, target, phase);
           if (ok === false && !started) { cleanup(); return; } // refused: leave the playhead alone
           phase = 'move';
@@ -730,7 +730,7 @@ export default function SyncEditor({
           <h5>Sync points</h5>
           <ul>
             <li><b>+ Sync point</b> (<kbd>I</kbd>) pins the playhead. <b>Auto sync</b> detects the beats and pins the bar lines (replaces existing ones; Ctrl+Z undoes). <b>Clear sync</b> removes them all.</li>
-            <li>Drag a sync line (or its handle above the rulers) to a measure: it snaps to the grid (hold <kbd>Alt</kbd> for free) and the recording stretches or squeezes to match.</li>
+            <li>Drag a sync line (or its handle above the rulers) to a measure: it goes exactly where you drop it (hold <kbd>Alt</kbd> to snap to the beat grid) and the recording stretches or squeezes to match.</li>
             <li>Hold <kbd>Ctrl/⌘</kbd> while dragging a single sync point to keep it on its beat and slide the recording under it instead: drag to the transient that should land on the line.</li>
             <li>Right-click a sync line to remove it (right-clicking one of several selected removes them all).</li>
           </ul>
@@ -745,7 +745,7 @@ export default function SyncEditor({
           <ul>
             <li>Click empty space to place the playhead; drag to scrub, hearing the recording under the pointer. Hold <kbd>Alt</kbd> to listen without moving the playhead.</li>
             <li><kbd>Alt</kbd> + <kbd>Space</kbd> + drag pans the timeline under the playhead while you hear the recording.</li>
-            <li>On the ruler (top strip), drag across empty space to set the loop region (grid-snapped, <kbd>Alt</kbd> for free) or drag an edge of it; and the loop switches on. A plain click there places the playhead.</li>
+            <li>On the ruler (top strip), drag across empty space to set the loop region (grid-snapped, <kbd>Alt</kbd> for free) or drag an edge of it. The loop switches on by itself. A plain click there places the playhead.</li>
           </ul>
           <h5>View and tempo</h5>
           <ul>
