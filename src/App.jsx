@@ -1380,6 +1380,7 @@ function App() {
   }, []);
 
   useEffect(() => {
+    let altHeld = false; // Alt is down (some setups do not set e.altKey on the letter key)
     const handleKeyDown = (e) => {
       const tg = e.target;
       if (tg.tagName === 'INPUT') {
@@ -1899,22 +1900,42 @@ setPositionModeValue(null);
         e.preventDefault();
         setShowVoiceLeading(true);
       }
-      // Alt + the string keys: move selected notes one string over keeping the same fret (pitch changes).
+      // Alt + the string keys: move the selected shape (e.g. a triad) to the next string set, same quality and inversion.
       // Matched by physical key (e.code) since Alt changes the typed character on macOS.
       const codeOf = (k) => (k === ',' ? 'Comma' : k === '.' ? 'Period' : /^[a-z]$/i.test(k) ? 'Key' + k.toUpperCase() : /^[0-9]$/.test(k) ? 'Digit' + k : null);
-      const altStr = (hkc) => hkc && e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && (e.code === codeOf(hkc.key) || e.key === hkc.key);
+      const gm = (m) => { try { return e.getModifierState(m); } catch { return false; } };
+      const altOn = e.altKey || altHeld || gm('Alt') || gm('AltGraph');
+      const altStr = (hkc) => hkc && altOn && !e.metaKey && (!e.ctrlKey || gm('AltGraph')) && !e.shiftKey && (e.code === codeOf(hkc.key) || e.key === hkc.key);
       if (altStr(hk.stringUp) || altStr(hk.stringDown)) {
-        if (selectedNotesRef.current.size > 0) {
-          e.preventDefault();
-          const dir = altStr(hk.stringUp) ? 1 : -1;
-          setNotes(prev => {
-            const sel = selectedNotesRef.current;
-            if (!prev.some((n, i) => sel.has(i))) return prev;
-            // Abort the whole move if any selected note is already on the edge string.
-            if (prev.some((n, i) => sel.has(i) && (n.stringIndex + dir < 0 || n.stringIndex + dir >= NUM_STRINGS))) return prev;
-            return prev.map((n, i) => (sel.has(i) ? { ...n, stringIndex: n.stringIndex + dir } : n));
-          });
+        e.preventDefault();
+        const sel = selectedNotesRef.current;
+        const cur = notesRef.current;
+        if (!sel.size) { showToast('Select the notes first (Alt + , and . move a selected shape to the next string set)'); return; }
+        const dir = altStr(hk.stringUp) ? 1 : -1;
+        // Move the whole shape (per beat, e.g. a triad) to the next string set, keeping its quality and inversion: every
+        // note goes one string over and the chord is transposed by the interval the lowest note travels, so the frets
+        // stay in the same area (a note crossing the G-B pair shifts by one fret).
+        const open = (str) => getMidiNote(str, 0);
+        const byBeat = new Map();
+        cur.forEach((n, i) => { if (sel.has(i)) { const k = Math.round(n.beat * 1000); (byBeat.get(k) || byBeat.set(k, []).get(k)).push(i); } });
+        const out = new Map();
+        let why = null;
+        for (const idxs of byBeat.values()) {
+          if (why) break;
+          const ref = idxs.reduce((a, b) => (cur[b].stringIndex < cur[a].stringIndex ? b : a));
+          if (cur[ref].stringIndex + dir < 0 || cur[ref].stringIndex + dir >= NUM_STRINGS) { why = 'already on the last string set that way'; break; }
+          const T = open(cur[ref].stringIndex + dir) - open(cur[ref].stringIndex);
+          for (const i of idxs) {
+            const n = cur[i], ns = n.stringIndex + dir;
+            if (ns < 0 || ns >= NUM_STRINGS) { why = 'already on the last string set that way'; break; }
+            const fret = n.fret + open(n.stringIndex) - open(ns) + T;
+            if (fret < 0 || fret > NUM_FRETS) { why = 'that shape does not fit there'; break; }
+            out.set(i, { stringIndex: ns, fret });
+          }
         }
+        if (why || !out.size) { showToast(`Can't move: ${why || 'nothing selected'}`); return; }
+        setNotes(prev => prev.map((n, i) => (out.has(i) ? { ...n, ...out.get(i) } : n)));
+        showToast(`Moved ${out.size} note${out.size > 1 ? 's' : ''} ${dir > 0 ? 'up' : 'down'} a string set`);
         return;
       }
       // Fingering: shift selected notes to an adjacent string, same pitch (works with or without fingering mode)
@@ -1969,6 +1990,10 @@ setPositionModeValue(null);
       // Paste is handled by the native `paste` event listener above.
     };
     window.addEventListener('keydown', handleKeyDown);
+    const altDn = (e) => { if (e.key === 'Alt' || e.code === 'AltLeft' || e.code === 'AltRight') altHeld = true; };
+    const altUp = (e) => { if (e.key === 'Alt' || e.code === 'AltLeft' || e.code === 'AltRight') altHeld = false; };
+    const altOff = () => { altHeld = false; };
+    window.addEventListener('keydown', altDn, true); window.addEventListener('keyup', altUp, true); window.addEventListener('blur', altOff);
     const handleKeyUp = (e) => {
       // Shift + Space is a tap: it keeps playing after the keys are released (Space alone stops)
       if (e.code === 'KeyX') {
@@ -2033,7 +2058,7 @@ setPositionModeValue(null);
     window.addEventListener('blur', onBlur);
     return () => {
       window.removeEventListener('blur', onBlur);
-      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keydown', handleKeyDown); window.removeEventListener('keydown', altDn, true); window.removeEventListener('keyup', altUp, true); window.removeEventListener('blur', altOff);
       window.removeEventListener('keyup', handleKeyUp);
       if (positionTimeoutRef.current) clearTimeout(positionTimeoutRef.current);
       if (rhythmPendingRef.current) clearTimeout(rhythmPendingRef.current);
