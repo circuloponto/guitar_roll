@@ -3827,7 +3827,7 @@ html[data-piano-size='hidden'] .piano-key-label { display: none; }
 /* position number: top-right of the strip where the note name shows */
 .fretboard-pos-badge { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-size: 18px; font-weight: 700; color: var(--accent-hi); pointer-events: none; white-space: nowrap; }
 .fretboard-pos-badge small { font-size: 10px; font-weight: 400; color: var(--soft); margin-right: 5px; }
-.fretboard-roman-badge { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-size: 12px; font-weight: 600; color: var(--soft); opacity: 0.8; pointer-events: none; }
+.fretboard-roman-badge { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-size: 12px; font-weight: 600; color: var(--accent-hi); pointer-events: none; }
 
 /* a window being moved: accent border and glow */
 .dock-panel.moving .dock-card {
