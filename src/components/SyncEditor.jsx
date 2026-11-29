@@ -7,7 +7,9 @@ import { barStartBeats } from '../utils/barLayout';
 import { matchesHotkey } from '../utils/hotkeys';
 
 const ROW_H = 18;       // each ruler row
-const HEAD_H = ROW_H * 2; // time (seconds) row + grid (bar.beat) row
+const TOP_H = 16;       // thin row above the rulers that holds the sync-point handles
+const HEAD_H = TOP_H + ROW_H * 2; // handle row + time (seconds) row + grid (bar.beat) row
+const HANDLE_W = 14;    // sync-point handle size (rounded square)
 const HIT = 6;          // px grab distance
 
 // Sync editor: the recording's waveform with your notes as stems standing on it. Drag a stem to the
@@ -15,7 +17,7 @@ const HIT = 6;          // px grab distance
 // create and align many sync points by hand. Sync points are the yellow lines (right-click removes).
 export default function SyncEditor({
   tracks, activeTrackId, tempoMap, timeSignature = [4, 4], barSubdivisions = [], selectedBeat, currentBeat, playing, getBuffer,
-  onSetPin, onMovePin, onMovePinTime, onMoveStems, onDeleteStems, onMoveStem, onRemovePin, onSelectBeat, onUndo, onRedo, onSetAudioOptions, onAddAtPlayhead, onAutoSync, onClearSync, onDetectTempo,
+  onSetPin, onMovePin, onMovePinTime, onMoveStems, onDeleteStems, onMoveStem, onRemovePin, onSelectBeat, onSetAudioOptions, onAddAtPlayhead, onAutoSync, onClearSync, onDetectTempo,
   loop = false, loopStart = 0, loopEnd = 0, setLoop, setLoopStart, setLoopEnd, hotkeys,
 }) {
   const wrapRef = useRef(null);
@@ -207,6 +209,7 @@ export default function SyncEditor({
     g.fillStyle = col('--raise', '#15151b'); g.fillRect(0, stripTop - 2, size.w, stripH + 4);
     // ruler: seconds on top, the grid (bar.beat) underneath
     g.fillStyle = col('--raise', '#15151b'); g.fillRect(0, 0, size.w, HEAD_H);
+    g.save(); g.translate(0, TOP_H);
     g.strokeStyle = hair; g.beginPath(); g.moveTo(0, ROW_H + 0.5); g.lineTo(size.w, ROW_H + 0.5); g.stroke();
     const secPx = Math.max(1e-6, Math.abs(tx(tMin + 1) - tx(tMin))) ; // pixels per second near the start
     const step = [0.1, 0.25, 0.5, 1, 2, 5, 10, 30, 60].find(s => s * secPx >= 60) || 60;
@@ -235,12 +238,13 @@ export default function SyncEditor({
           for (let c = 1; c < barSubdivisions[bi]; c++) {
             const xc = x0 + per * c;
             g.strokeStyle = hair; g.globalAlpha = 0.45;
-            g.beginPath(); g.moveTo(xc + 0.5, ROW_H + 8); g.lineTo(xc + 0.5, HEAD_H); g.stroke(); g.globalAlpha = 1;
+            g.beginPath(); g.moveTo(xc + 0.5, ROW_H + 8); g.lineTo(xc + 0.5, ROW_H * 2); g.stroke(); g.globalAlpha = 1;
             if (per >= 26) { g.fillStyle = mute; g.fillText(`${bi + 1}.${c + 1}`, xc + 2, ROW_H + ROW_H / 2); }
           }
         }
       }
     }
+    g.restore();
     // waveform
     const d = buffer.getChannelData(0), sr = buffer.sampleRate;
     const gain = 0.98 / peak;
@@ -337,13 +341,8 @@ export default function SyncEditor({
       }
     });
 
-    // ---- sync markers: a numbered circle on a line through the strip, a red cross to remove it ----
+    // ---- sync markers: a line through the strip with a small rounded-square handle above the rulers ----
     const starts = barSubdivisions.length ? barStartBeats(barSubdivisions) : [];
-    const barOf = (gridBeat) => {
-      let bi = 0;
-      for (let i = 0; i < starts.length; i++) if (starts[i] <= gridBeat + 1e-6) bi = i;
-      return { bar: bi + 1, off: gridBeat - (starts[bi] ?? 0) };
-    };
     const circleY = mid;
     // small dots on every grid beat (the reference the markers are pinned to)
     if (starts.length) {
@@ -364,25 +363,19 @@ export default function SyncEditor({
       }
       g.globalAlpha = 1;
     }
-    const R = Math.max(13, Math.min(34, stripH * 0.1)); // the marker circles grow with the window
     pins.forEach((p) => {
       const x = tx(pinTime(p));
       if (x < -20 || x > size.w + 20) return;
       const hot = hover?.kind === 'pin' && hover.id === p.id;
       const pSel = sel.pins.includes(p.id);
+      // the line (grab it anywhere along the strip) and, above the rulers, a small rounded-square handle
       g.strokeStyle = pSel ? acc : fg; g.globalAlpha = hot || pSel ? 0.95 : 0.55; g.lineWidth = hot || pSel ? 1.8 : 1;
-      g.beginPath(); g.moveTo(x + 0.5, stripTop); g.lineTo(x + 0.5, stripBottom); g.stroke();
+      g.beginPath(); g.moveTo(x + 0.5, TOP_H - 2); g.lineTo(x + 0.5, stripBottom); g.stroke();
       g.globalAlpha = 1; g.lineWidth = 1;
-      const gb = (anchor ?? 0) + p.beat;
-      const { bar, off } = barOf(gb);
-      const label = Math.abs(off) < 1e-3 ? String(bar) : `${bar}.${Math.round(off) + 1}`;
-      g.fillStyle = pSel ? acc : fg; g.beginPath(); g.arc(x + 0.5, circleY, R, 0, Math.PI * 2); g.fill();
-      g.fillStyle = '#111'; g.font = `bold ${Math.round(R * (label.length > 4 ? 0.62 : label.length > 2 ? 0.76 : 0.95))}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillText(label, x + 0.5, circleY + 0.5); g.textAlign = 'start';
-      // the red cross (click it, or right-click the marker, to remove it)
-      const cy = stripBottom - 10 * hk, ax = 4 * hk, hotX = hover?.kind === 'pinx' && hover.id === p.id;
-      g.strokeStyle = hotX ? '#ff8080' : '#ff4d4d'; g.lineWidth = (hotX ? 2.2 : 1.6) * Math.sqrt(hk);
-      g.beginPath(); g.moveTo(x - ax, cy - ax); g.lineTo(x + ax, cy + ax); g.moveTo(x + ax, cy - ax); g.lineTo(x - ax, cy + ax); g.stroke(); g.lineWidth = 1;
+      const hx = Math.round(x) + 0.5 - HANDLE_W / 2, hy = 2, hh = TOP_H - 4;
+      g.beginPath(); g.roundRect(hx, hy, HANDLE_W, hh, 3);
+      g.fillStyle = pSel ? acc : (hot ? col('--off-hi', '#2a2a33') : col('--ink', '#0c0c10')); g.fill();
+      g.strokeStyle = pSel ? acc : fg; g.lineWidth = hot || pSel ? 1.8 : 1.3; g.stroke(); g.lineWidth = 1;
     });
 
     // loop region: shaded across the strip, with handles on the ruler
@@ -391,10 +384,10 @@ export default function SyncEditor({
       if (lx1 > 0 && lx0 < size.w) {
         const a = Math.max(0, lx0), b = Math.min(size.w, lx1);
         g.fillStyle = loop ? 'rgba(90,170,255,0.16)' : 'rgba(255,255,255,0.07)';
-        g.fillRect(a, ROW_H, b - a, size.h - ROW_H);
+        g.fillRect(a, TOP_H + ROW_H, b - a, size.h - TOP_H - ROW_H);
         g.fillStyle = loop ? 'rgba(90,170,255,0.55)' : 'rgba(255,255,255,0.3)';
-        g.fillRect(a, ROW_H, b - a, 4);
-        g.fillRect(lx0 - 1, ROW_H, 3, size.h - ROW_H); g.fillRect(lx1 - 2, ROW_H, 3, size.h - ROW_H);
+        g.fillRect(a, TOP_H + ROW_H, b - a, 4);
+        g.fillRect(lx0 - 1, TOP_H + ROW_H, 3, size.h - TOP_H - ROW_H); g.fillRect(lx1 - 2, TOP_H + ROW_H, 3, size.h - TOP_H - ROW_H);
       }
     }
 
@@ -412,20 +405,11 @@ export default function SyncEditor({
 
   // hit testing
   const hitAt = (x, y) => {
-    // the red cross at the foot of a marker
-    const hk0 = Math.max(0.9, Math.min(1.8, Math.max(80, size.h - 6 - HEAD_H - 4) / 240));
-    if (y != null && y > size.h - (14 + 10 * hk0)) {
-      const hit = pins.find(p => Math.abs(tx(pinTime(p)) - x) < 9 * hk0);
-      if (hit) return { kind: 'pinx', id: hit.id };
-    }
-    // the numbered circle (or its line) is the sync point's handle and wins over a stem sitting at the same spot
-    if (y != null) {
-      const sTop = HEAD_H + 4, sH = Math.max(80, size.h - 6 - sTop);
-      const cy = sTop + sH * 0.58, Rc = Math.max(13, Math.min(34, sH * 0.1));
-      if (Math.abs(y - cy) <= Rc + 4) {
-        const hitPin = pins.map(p => ({ p, d: Math.abs(tx(pinTime(p)) - x) })).filter(o => o.d <= Rc + 2).sort((a, b) => a.d - b.d)[0];
-        if (hitPin) return { kind: 'pin', id: hitPin.p.id, beat: hitPin.p.beat, time: hitPin.p.time };
-      }
+    // the handle above the rulers
+    if (y != null && y < TOP_H) {
+      const hitPin = pins.map(p => ({ p, d: Math.abs(tx(pinTime(p)) - x) })).filter(o => o.d <= HANDLE_W / 2 + 2).sort((a, b) => a.d - b.d)[0];
+      if (hitPin) return { kind: 'pin', id: hitPin.p.id, beat: hitPin.p.beat, time: hitPin.p.time };
+      return null;
     }
     // A sync line can be grabbed anywhere along it (no handle needed). Where its line crosses a note's own
     // stem (the notation), the nearer of the two wins; elsewhere the line does.
@@ -448,7 +432,6 @@ export default function SyncEditor({
     if (!audio) return;
     const x = localX(e);
     const hit = hitAt(x, localY(e));
-    if (hit?.kind === 'pinx' && e.button === 0) { e.preventDefault(); onRemovePin(audio.id, hit.id); setHover(null); return; }
     if (e.button === 2) {
       if (hit?.kind === 'pin') {
         e.preventDefault();
@@ -492,7 +475,7 @@ export default function SyncEditor({
     }
     // The ruler sets the loop region: drag an edge, or drag across empty ruler to draw a new one
     // (grid-snapped; Alt for free). A plain click there places the playhead.
-    if (localY(e) < HEAD_H && setLoopStart && setLoopEnd) {
+    if (localY(e) < HEAD_H && !(hit?.kind === 'pin' && localY(e) < TOP_H) && setLoopStart && setLoopEnd) {
       e.preventDefault();
       const hasRegion = loopEnd > loopStart && (loop || loopStart > 0);
       const lxA = tx(beatTime(loopStart)), lxB = tx(beatTime(loopEnd));
@@ -723,13 +706,6 @@ export default function SyncEditor({
         {audio?.followTempo && onDetectTempo && (
           <button className="settings-btn-sm" onClick={() => onDetectTempo(audio.id)} title="Detect the song's tempo and put its first beat on the grid">Detect tempo</button>
         )}
-        <button className="settings-btn-sm" onClick={onUndo} title="Undo (Ctrl+Z)" aria-label="Undo sync edit">↶ Undo</button>
-        <button className="settings-btn-sm" onClick={onRedo} title="Redo (Ctrl+Y)" aria-label="Redo sync edit">↷ Redo</button>
-        <button
-          className={`settings-btn-sm${loop ? ' active' : ''}`} disabled={!audio || !setLoop}
-          onClick={() => setLoop && setLoop(!loop)}
-          title="Loop the region (drag on the ruler to set it)"
-        >Loop</button>
         <button className="settings-btn-sm" onClick={fit} title="Fit the whole recording">Fit</button>
         <button className={`settings-btn-sm sync-help-btn${helpOpen ? ' active' : ''}`} onClick={() => setHelpOpen(o => !o)} title="How the sync editor works" aria-label="Help">?</button>
       </div>
@@ -737,18 +713,18 @@ export default function SyncEditor({
         <div className="sync-help" onMouseDown={(e) => e.stopPropagation()}>
           <button className="sync-help-x" onClick={() => setHelpOpen(false)} aria-label="Close help">×</button>
           <h4>How the sync editor works</h4>
-          <p>Sync points tie a moment in the recording to a place on the bar grid, so the grid follows the song. Stems are the vertical markers for your notes; the numbered circles are sync points.</p>
+          <p>Sync points tie a moment in the recording to a place on the bar grid, so the grid follows the song. Stems are the vertical markers for your notes; the lines with a small square handle on top are sync points.</p>
           <h5>Sync points</h5>
           <ul>
             <li><b>+ Sync point</b> (<kbd>I</kbd>) pins the playhead. <b>Auto sync</b> detects the beats and pins the bar lines (replaces existing ones; Ctrl+Z undoes). <b>Clear sync</b> removes them all.</li>
-            <li>Drag a circle (or its line) to a measure: it snaps to the grid (hold <kbd>Alt</kbd> for free) and the recording stretches or squeezes to match.</li>
-            <li>Hold <kbd>Ctrl/⌘</kbd> while dragging a single circle to keep it on its beat and slide the recording under it instead: drag to the transient that should land on the line.</li>
-            <li>Remove one with its red × or by right-clicking it (right-clicking one of several selected removes them all).</li>
+            <li>Drag a sync line (or its handle above the rulers) to a measure: it snaps to the grid (hold <kbd>Alt</kbd> for free) and the recording stretches or squeezes to match.</li>
+            <li>Hold <kbd>Ctrl/⌘</kbd> while dragging a single sync point to keep it on its beat and slide the recording under it instead: drag to the transient that should land on the line.</li>
+            <li>Right-click a sync line to remove it (right-clicking one of several selected removes them all).</li>
           </ul>
           <h5>Notes and selection</h5>
           <ul>
             <li>Drag a stem to move its notes in time.</li>
-            <li><kbd>Shift</kbd>-click stems and sync points to select several (they light up in the accent colour); drag any selected one to move them all.</li>
+            <li><kbd>Shift</kbd>-click stems and sync points (lines or handles) to select several (the line and handle light up in the accent colour); drag any selected one to move them all.</li>
             <li><kbd>Delete</kbd> / <kbd>Backspace</kbd> removes the selected sync points and the notes behind selected stems. The Clear Selection hotkey, or clicking empty space, deselects.</li>
             <li><b>Notes: …</b> chooses which note tracks are synced with this recording.</li>
           </ul>
@@ -756,11 +732,11 @@ export default function SyncEditor({
           <ul>
             <li>Click empty space to place the playhead; drag to scrub, hearing the recording under the pointer. Hold <kbd>Alt</kbd> to listen without moving the playhead.</li>
             <li><kbd>Alt</kbd> + <kbd>Space</kbd> + drag pans the timeline under the playhead while you hear the recording.</li>
-            <li>On the ruler (top strip), drag across empty space to set the loop region (grid-snapped, <kbd>Alt</kbd> for free) or drag an edge of it; then use <b>Loop</b>. A plain click there places the playhead.</li>
+            <li>On the ruler (top strip), drag across empty space to set the loop region (grid-snapped, <kbd>Alt</kbd> for free) or drag an edge of it; and the loop switches on. A plain click there places the playhead.</li>
           </ul>
           <h5>View and tempo</h5>
           <ul>
-            <li>Scroll to pan, <kbd>Ctrl/⌘</kbd>+scroll to zoom, <b>Fit</b> shows the whole recording. <b>Undo</b> / <b>Redo</b> cover sync edits.</li>
+            <li>Scroll to pan, <kbd>Ctrl/⌘</kbd>+scroll to zoom, <b>Fit</b> shows the whole recording.</li>
             <li><b>Match tempo</b> lets the BPM move the grid while the song keeps its own speed; <b>Detect tempo</b> finds the song's tempo and puts its first beat on the grid.</li>
           </ul>
         </div>
@@ -768,7 +744,7 @@ export default function SyncEditor({
       <div className="sync-canvas-wrap" ref={wrapRef}>
         <canvas
           ref={canvasRef}
-          style={{ width: size.w, height: size.h, cursor: hover?.kind === 'pinx' ? 'pointer' : hover ? 'ew-resize' : 'crosshair' }}
+          style={{ width: size.w, height: size.h, cursor: hover ? 'ew-resize' : 'crosshair' }}
           onPointerDown={onDown}
           onPointerMove={onMove}
           onPointerLeave={() => !dragRef.current && setHover(null)}
