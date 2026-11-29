@@ -835,19 +835,32 @@ export default function Fretboard({ onNoteClick, onAdjacentClick, onMoveNote, on
         })()}
 
         {/* Fret numbers on the right (Settings > Fretboard) */}
-        {showFretNumbers && Array.from({ length: TOTAL_CELLS }, (_, fret) => (
-          <div key={`fnum-${fret}`} style={{
-            position: 'absolute',
-            right: 10,
-            top: cellCenterPx(fret),
-            fontSize: 13,
-            color: 'var(--soft)',
-            transform: 'translateY(-50%)',
-            pointerEvents: 'none',
-          }}>
-            {fret}
-          </div>
-        ))}
+        {showFretNumbers && (() => {
+          const shownPos = positionMode && positionModeValue != null ? positionModeValue : position;
+          return Array.from({ length: TOTAL_CELLS }, (_, fret) => {
+            const inPos = fret >= shownPos && fret <= shownPos + 4;
+            return (
+              <div key={`fnum-${fret}`} style={{
+                position: 'absolute',
+                right: 6,
+                top: cellCenterPx(fret),
+                minWidth: 24,
+                textAlign: 'center',
+                padding: '1px 4px',
+                borderRadius: 6,
+                fontSize: 13,
+                fontWeight: inPos ? 700 : 400,
+                color: inPos ? 'var(--accent-hi)' : 'var(--soft)',
+                background: inPos ? 'var(--accent-soft)' : 'transparent',
+                transform: 'translateY(-50%)',
+                pointerEvents: 'none',
+                transition: 'background 150ms var(--ease), color 150ms var(--ease)',
+              }}>
+                {fret}
+              </div>
+            );
+          });
+        })()}
 
         {/* Background track notes (white, dimmed) */}
         {backgroundActiveNotes.map((note, i) => (
