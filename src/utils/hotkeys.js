@@ -53,8 +53,10 @@ const DEFAULT_HOTKEYS = {
   transposeOctaveUp: { label: 'Transpose Up (Octave)', description: 'Move selected notes up one octave', key: '+', modifiers: { shift: true } },
   nudgeLeft: { label: 'Move Notes Left', description: 'Move selected notes earlier by one grid step', key: 'ArrowLeft', modifiers: { alt: true } },
   nudgeRight: { label: 'Move Notes Right', description: 'Move selected notes later by one grid step', key: 'ArrowRight', modifiers: { alt: true } },
-  nudgeUp: { label: 'Move Notes Up', description: 'Move selected notes up one semitone', key: 'ArrowUp', modifiers: { alt: true } },
-  nudgeDown: { label: 'Move Notes Down', description: 'Move selected notes down one semitone', key: 'ArrowDown', modifiers: { alt: true } },
+  nudgeUp: { label: 'Move Notes Up', description: 'Move selected notes up one semitone', key: 'ArrowUp', modifiers: { alt: true, shift: true } },
+  nudgeDown: { label: 'Move Notes Down', description: 'Move selected notes down one semitone', key: 'ArrowDown', modifiers: { alt: true, shift: true } },
+  cycleNoteUp: { label: 'Select Note Above (at playhead)', description: 'Of the notes under the playhead, select the highest; press again to step up through them', key: 'ArrowUp', modifiers: { alt: true } },
+  cycleNoteDown: { label: 'Select Note Below (at playhead)', description: 'Of the notes under the playhead, select the lowest; press again to step down through them', key: 'ArrowDown', modifiers: { alt: true } },
   stretchNotes: { label: 'Stretch Selection', description: 'Grow the selection rhythmically: the shortest note grows by one rhythm step and everything else scales in proportion', key: ']', altOk: true },
   compressNotes: { label: 'Compress Selection', description: 'Shrink the selection rhythmically: the shortest note shrinks by one rhythm step and everything else scales in proportion', key: '[', altOk: true },
   selectAtPlayhead: { label: 'Select Notes at Playhead', description: 'Select all notes at the current playhead position', key: 'Tab' },
@@ -93,8 +95,11 @@ export function loadHotkeys() {
       const parsed = JSON.parse(saved);
       // Merge with defaults in case new hotkeys were added
       const defaults = getDefaultHotkeys();
+      const m = (h) => { const x = h?.modifiers || {}; return JSON.stringify(Object.fromEntries(['ctrl', 'shift', 'alt'].filter(k => x[k]).map(k => [k, true]))); };
+      // Alt+Up/Down now steps the selection through the notes at the playhead; moving notes by a semitone is Alt+Shift+Up/Down.
+      if (parsed.nudgeUp && m(parsed.nudgeUp) === '{"alt":true}') parsed.nudgeUp = defaults.nudgeUp;
+      if (parsed.nudgeDown && m(parsed.nudgeDown) === '{"alt":true}') parsed.nudgeDown = defaults.nudgeDown;
       // One-time swap: Ctrl+wheel now zooms vertically, Ctrl+Shift+wheel horizontally (only if still on the old defaults).
-      const m = (h) => JSON.stringify(h?.modifiers || {});
       if (parsed.zoomWheel && parsed.verticalZoomWheel && m(parsed.zoomWheel) === '{"ctrl":true}' && m(parsed.verticalZoomWheel) === '{"ctrl":true,"shift":true}') {
         parsed.zoomWheel = defaults.zoomWheel; parsed.verticalZoomWheel = defaults.verticalZoomWheel;
       }
@@ -183,6 +188,6 @@ export const EDITABLE_HOTKEYS = [
   'jumpPrevNote', 'jumpNextNote',
   'zoomIn', 'zoomOut', 'zoomWheel', 'verticalZoomIn', 'verticalZoomOut', 'verticalZoomWheel', 'velocityWheel',
   'machineGunMode', 'positionMode', 'stringDown', 'stringUp',
-  'transposeSemiDown', 'transposeSemiUp', 'transposeOctaveDown', 'transposeOctaveUp', 'nudgeLeft', 'nudgeRight', 'nudgeUp', 'nudgeDown', 'stretchNotes', 'compressNotes', 'selectAtPlayhead',
+  'transposeSemiDown', 'transposeSemiUp', 'transposeOctaveDown', 'transposeOctaveUp', 'nudgeLeft', 'nudgeRight', 'nudgeUp', 'nudgeDown', 'cycleNoteUp', 'cycleNoteDown', 'stretchNotes', 'compressNotes', 'selectAtPlayhead',
   'clearSelection', 'selectAll', 'splitNote', 'cursorMode', 'cheatSheet', 'escape', 'rhythmUnit', 'instanceColor',
 ];

@@ -1406,12 +1406,16 @@ export default function Timeline({
       const hk = hotkeysRef.current;
       if (!hk || !bodyRef.current) return;
       // Vertical zoom works anywhere over the timeline window (ruler and note gutter too); horizontal zoom over the grid body.
-      const box = (matchesWheelHotkey(e, hk.verticalZoomWheel) && bodyRef.current.closest('.timeline-container')) || bodyRef.current;
+      // On a Mac, Cmd + wheel stays the horizontal zoom and Ctrl + wheel is the vertical one (Windows: Ctrl = vertical,
+      // Ctrl + Shift = horizontal).
+      const vWheel = matchesWheelHotkey(e, hk.verticalZoomWheel) && !e.metaKey;
+      const hWheel = matchesWheelHotkey(e, hk.zoomWheel) || (e.metaKey && !e.altKey && !e.shiftKey);
+      const box = (vWheel && bodyRef.current.closest('.timeline-container')) || bodyRef.current;
       const rect = box.getBoundingClientRect();
       if (e.clientX < rect.left || e.clientX > rect.right ||
           e.clientY < rect.top || e.clientY > rect.bottom) return;
       // Ctrl+wheel → vertical zoom; Ctrl+Shift+wheel → horizontal zoom (both bindable in Settings).
-      if (matchesWheelHotkey(e, hk.verticalZoomWheel)) {
+      if (vWheel) {
         e.preventDefault();
         queueVerticalZoomAnchor();
         // Shift+wheel is reported as horizontal scroll (deltaX) on macOS, so fall back to it.
@@ -1419,7 +1423,7 @@ export default function Timeline({
         applyVerticalZoom(v => v * (1 - wd * 0.005));
         return;
       }
-      if (!matchesWheelHotkey(e, hk.zoomWheel)) return;
+      if (!hWheel) return;
       e.preventDefault();
       // Anchor wheel/trackpad zoom at the playhead centered in the viewport (Ableton-style).
       const anchorBeat = (playing && currentBeat != null) ? currentBeat : (selectedBeat ?? 0);

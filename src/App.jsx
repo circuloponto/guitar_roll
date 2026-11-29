@@ -931,6 +931,45 @@ function App() {
     toastTimerRef.current = setTimeout(() => setToast(null), 1600);
   }, []);
 
+  // Alt + Up / Down: select one note of the chord under the playhead (lowest / highest), then step through them.
+  // Listens in the capture phase so nothing else (other handlers, native arrow scrolling) gets the keys first.
+  useEffect(() => {
+    const onKey = (e) => {
+      const hk = hotkeysRef.current;
+      if (!hk) return;
+      const upK = matchesHotkey(e, hk.cycleNoteUp), downK = matchesHotkey(e, hk.cycleNoteDown);
+      if (!upK && !downK) return;
+      const t = e.target;
+      if (t && (t.tagName === 'TEXTAREA' || t.isContentEditable || (t.tagName === 'INPUT' && /^(text|number|search|email|url|password|tel|date|time)$/.test(t.type || 'text')))) return;
+      e.preventDefault(); e.stopPropagation();
+      let beat = selectedBeatRef.current;
+      let list = [];
+      const collect = () => { list = []; notesRef.current.forEach((n, i) => { if (beat >= n.beat && beat < n.beat + (n.duration || 1)) list.push(i); }); };
+      collect();
+      if (!list.length && selectedNotesRef.current.size) {
+        // Nothing under the playhead: step through the chord the current selection belongs to.
+        const first = notesRef.current[Math.min(...selectedNotesRef.current)];
+        if (first) { beat = first.beat; collect(); }
+      }
+      if (!list.length) { showToast('No notes under the playhead to step through'); return; }
+      const pitch = (i) => getMidiNote(notesRef.current[i].stringIndex, notesRef.current[i].fret);
+      list.sort((a, b) => pitch(a) - pitch(b) || a - b);
+      const sel = selectedNotesRef.current;
+      let target;
+      if (sel.size === 1 && list.includes([...sel][0])) {
+        const k = list.indexOf([...sel][0]);
+        target = list[(k + (upK ? 1 : -1) + list.length) % list.length];
+      } else {
+        target = upK ? list[list.length - 1] : list[0];
+      }
+      setSelectedNotes(new Set([target]));
+      showToast(`Selected note ${list.indexOf(target) + 1} of ${list.length} (lowest to highest)`);
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [showToast]);
+
+
   // Choose a fretboard position; selected notes are re-fingered into the window
   // [pos, pos+4] when their pitch can be played there (others keep their fingering).
   const applyPosition = (pos) => {
