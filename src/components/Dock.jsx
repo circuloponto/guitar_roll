@@ -414,6 +414,21 @@ export default function Dock({ menu, tracks, fretboard, timeline, sync, arrangem
   const pct = (v) => `${v * 100}%`;
   const hl = drag?.hit ? drag.hit.rect : null;
 
+  // Minimised floating windows are tidied onto a shelf along the bottom edge (each its own slot, never on top of
+  // another), so every name stays readable and clickable. Restoring puts the window back where it was.
+  const shelf = (() => {
+    const ids = Object.keys(PANEL_TITLES).filter(k => st.floating[k] && st.minimized[k]);
+    const out = {};
+    let x = 6, row = 0;
+    ids.forEach((k) => {
+      const w = Math.min(220, Math.max(130, String(PANEL_TITLES[k]).length * 7.5 + 70));
+      if (x + w > box.w - 6 && x > 6) { x = 6; row += 1; }
+      out[k] = { left: x, top: Math.max(0, box.h - (row + 1) * (STRIP_PX + 4) - 2), width: w };
+      x += w + 4;
+    });
+    return out;
+  })();
+
   return (
     <div className="dock" ref={containerRef}>
       {Object.keys(PANEL_TITLES).map((id) => {
@@ -422,11 +437,13 @@ export default function Dock({ menu, tracks, fretboard, timeline, sync, arrangem
         let style;
         let vertical = false;
         if (fl) {
-          style = {
-            left: fl.x * box.w, top: fl.y * box.h, width: fl.w * box.w,
-            height: minimized ? STRIP_PX : fl.h * box.h,
-            zIndex: FLOAT_Z + Math.max(0, st.order.indexOf(id)),
-          };
+          style = shelf[id]
+            ? { ...shelf[id], height: STRIP_PX, zIndex: FLOAT_Z + 1000 }
+            : {
+              left: fl.x * box.w, top: fl.y * box.h, width: fl.w * box.w,
+              height: minimized ? STRIP_PX : fl.h * box.h,
+              zIndex: FLOAT_Z + Math.max(0, st.order.indexOf(id)),
+            };
         } else {
           const r = panels[id];
           if (!r) return null;
@@ -459,8 +476,9 @@ export default function Dock({ menu, tracks, fretboard, timeline, sync, arrangem
             <div className="dock-card">
               <div
                 className="dock-handle"
-                onPointerDown={(e) => { if (fl) startFloatDrag(e, id); else if (!minimized) startDrag(e, id); }}
+                onPointerDown={(e) => { if (fl && minimized) return; if (fl) startFloatDrag(e, id); else if (!minimized) startDrag(e, id); }}
                 onDoubleClick={onDouble}
+                onClick={(e) => { if (fl && minimized && !e.target.closest("button")) onDouble(e); }}
                 title={fl
                   ? 'Drag to move this window. Double-click to minimise.'
                   : 'Drag onto the edge of another panel to split it, onto its middle to swap, or onto the dock border. Double-click to minimise.'}

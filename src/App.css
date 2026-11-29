@@ -3882,3 +3882,7 @@ html[data-piano-size='hidden'] .piano-key-label { display: none; }
 .marquee-run > .marquee-in { animation: marquee-pan var(--mq-t, 6s) linear infinite alternate; }
 @keyframes marquee-pan { 0%, 14% { transform: translateX(0); } 86%, 100% { transform: translateX(var(--mq-d)); } }
 @media (prefers-reduced-motion: reduce) { .marquee-run > .marquee-in { animation: none; } .marquee { text-overflow: ellipsis; } }
+/* minimised floating windows sit on the shelf: tidy chips with a readable name */
+.dock-panel.floating.minimized { box-shadow: 0 1px 4px rgba(0,0,0,0.35); }
+.dock-panel.floating.minimized .dock-handle { cursor: pointer; }
+.dock-panel.floating.minimized .dock-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
