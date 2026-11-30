@@ -3902,3 +3902,11 @@ html[data-piano-size='hidden'] .piano-key-label { display: none; }
 .sync-help-x { position: absolute; top: 4px; right: 6px; background: none; border: none; color: var(--mute); font-size: 18px; line-height: 1; cursor: pointer; }
 .sync-help-x:hover { color: var(--fg); }
 .fretboard-roman-badge small { font-size: 10px; font-weight: 500; letter-spacing: 0.06em; color: var(--soft); margin-right: 2px; }
+
+/* The number beside a slider: click to type an exact value */
+.num-field { cursor: text; border-radius: 3px; padding: 0 2px; }
+.num-field:hover { background: var(--off); color: var(--fg); }
+.num-field-input {
+  font: inherit; font-size: 12px; text-align: right; color: var(--fg); background: var(--ink);
+  border: 1px solid var(--accent); border-radius: 3px; padding: 0 3px; outline: none; box-sizing: border-box;
+}

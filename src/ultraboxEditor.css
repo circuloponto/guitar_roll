@@ -43,7 +43,10 @@
 .ubxe .carrier input[type=range]::-moz-range-thumb { background: var(--fg); }
 .ubxe span.midTick { position: relative; display: block; }
 .ubxe span.midTick:after { content: ""; display: inline-block; position: absolute; background: currentColor; width: 2%; left: 49%; height: 0.5em; top: 32%; z-index: 1; pointer-events: none; }
-.ubxe .rngwrap { position: relative; display: block; }
+.ubxe .rngwrap { position: relative; display: flex; align-items: center; gap: 4px; }
+.ubxe .rngin { flex: 1; min-width: 0; position: relative; display: block; }
+.ubxe .ub-num { flex: 0 0 auto; min-width: 26px; text-align: right; font-size: 10px; color: var(--mute); }
+.ubxe .ub-num.num-field-input { text-align: right; font-size: 11px; }
 .ubxe .ctlwrap { display: flex; align-items: center; gap: 2px; min-width: 0; }
 .ubxe .ctlwrap > .selectContainer, .ubxe .ctlwrap > .rngwrap { flex: 1; min-width: 0; }
 .ubxe .ctlwrap > .rngwrap { width: auto; }

@@ -1,4 +1,5 @@
 import { startTicker } from './utils/ticker';
+import NumField from './components/NumField';
 import { MarqueeInput } from './components/Marquee';
 import { useState, useCallback, useRef, useEffect, useMemo, Fragment } from 'react';
 import Fretboard from './components/Fretboard';
@@ -4008,7 +4009,7 @@ setPositionModeValue(null);
           value={Math.round(defaultVelocity * 100)}
           onChange={(e) => setDefaultVelocity(Number(e.target.value) / 100)}
         />
-        <span style={{ fontSize: '11px', color: 'var(--mute)', minWidth: 28 }}>{Math.round(defaultVelocity * 100)}%</span>
+        <NumField style={{ fontSize: '11px', color: 'var(--mute)', minWidth: 28 }} value={Math.round(defaultVelocity * 100)} suffix="%" min={0} max={100} onCommit={(n) => setDefaultVelocity(n / 100)} />
       </div>
   );
 

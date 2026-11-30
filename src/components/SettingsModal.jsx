@@ -1,4 +1,5 @@
 import { DEFAULT_ACCENT } from '../utils/accent';
+import NumField from './NumField';
 import { useState, useEffect } from 'react';
 import ConfirmDialog from './ConfirmDialog';
 import {
@@ -854,7 +855,7 @@ export default function SettingsModal({ appState, onApplyState, onClose, onHotke
                 onChange={(e) => onHoverPreviewChange({ ...hoverPreview, volume: Number(e.target.value) / 100 })}
                 style={{ width: 120 }}
               />
-              <span style={{ fontSize: 12, color: 'var(--mute)', marginLeft: 6 }}>{Math.round((hoverPreview.volume ?? 0.3) * 100)}%</span>
+              <NumField style={{ fontSize: 12, color: 'var(--mute)', marginLeft: 6 }} value={Math.round((hoverPreview.volume ?? 0.3) * 100)} suffix="%" min={0} max={100} onCommit={(n) => onHoverPreviewChange({ ...hoverPreview, volume: n / 100 })} />
             </div>
           </div>
     </>);
@@ -936,14 +937,14 @@ export default function SettingsModal({ appState, onApplyState, onClose, onHotke
             <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'var(--soft)' }}>
               Shortest note
               <input type="range" min={30} max={250} step={10} value={tx.minNoteMs} onChange={(e) => onTxSettingsChange({ minNoteMs: Number(e.target.value) })} style={{ width: 140 }} />
-              <span style={{ fontSize: 12, color: 'var(--mute)', minWidth: 48 }}>{tx.minNoteMs} ms</span>
+              <NumField style={{ fontSize: 12, color: 'var(--mute)', minWidth: 48 }} value={tx.minNoteMs} suffix=" ms" min={30} max={250} onCommit={(n) => onTxSettingsChange({ minNoteMs: n })} />
             </label>
           </div>
           <div className="settings-row" style={{ marginTop: 8 }}>
             <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'var(--soft)' }} title="Notes that start within this time of each other are treated as one chord (a strum spreads over a few tens of ms)">
               Chord grouping
               <input type="range" min={0} max={120} step={5} value={tx.chordMs} onChange={(e) => onTxSettingsChange({ chordMs: Number(e.target.value) })} style={{ width: 140 }} />
-              <span style={{ fontSize: 12, color: 'var(--mute)', minWidth: 48 }}>{tx.chordMs} ms</span>
+              <NumField style={{ fontSize: 12, color: 'var(--mute)', minWidth: 48 }} value={tx.chordMs} suffix=" ms" min={0} max={120} onCommit={(n) => onTxSettingsChange({ chordMs: n })} />
             </label>
           </div>
           <div className="settings-row" style={{ marginTop: 8 }}>
@@ -971,7 +972,7 @@ export default function SettingsModal({ appState, onApplyState, onClose, onHotke
             <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'var(--soft)' }} title="Below E3 a note must be at least this strong compared with the typical note. 0 = off">
               Bass strength needed
               <input type="range" min={0} max={100} step={5} value={Math.round((tx.bassStrength ?? 0.4) * 100)} onChange={(e) => onTxSettingsChange({ bassStrength: Number(e.target.value) / 100 })} style={{ width: 140 }} />
-              <span style={{ fontSize: 12, color: 'var(--mute)', minWidth: 48 }}>{Math.round((tx.bassStrength ?? 0.4) * 100)}%</span>
+              <NumField style={{ fontSize: 12, color: 'var(--mute)', minWidth: 48 }} value={Math.round((tx.bassStrength ?? 0.4) * 100)} suffix="%" min={0} max={100} onCommit={(n) => onTxSettingsChange({ bassStrength: n / 100 })} />
             </label>
           </div>
           <div className="settings-row" style={{ marginTop: 8 }}>
@@ -995,7 +996,7 @@ export default function SettingsModal({ appState, onApplyState, onClose, onHotke
             <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'var(--soft)' }} title="At most this many notes can start at the same attack (a guitar has six strings). The strongest are kept. Use 1 to 3 for a melody">
               Most notes per attack
               <input type="range" min={1} max={6} step={1} value={tx.maxPerAttack ?? 6} onChange={(e) => onTxSettingsChange({ maxPerAttack: Number(e.target.value) })} style={{ width: 120 }} />
-              <span style={{ fontSize: 12, color: 'var(--mute)', minWidth: 20 }}>{tx.maxPerAttack ?? 6}</span>
+              <NumField style={{ fontSize: 12, color: 'var(--mute)', minWidth: 20 }} value={tx.maxPerAttack ?? 6} min={1} max={6} onCommit={(n) => onTxSettingsChange({ maxPerAttack: n })} />
             </label>
           </div>
           <span className="settings-sublabel" style={{ marginTop: 14 }}>What it has learned from you</span>
@@ -1221,7 +1222,7 @@ export default function SettingsModal({ appState, onApplyState, onClose, onHotke
                 style={{ width: 120 }}
                 disabled={!(tupletLines?.visible ?? true)}
               />
-              <span style={{ fontSize: 12, color: 'var(--mute)', marginLeft: 6 }}>{Math.round((tupletLines?.opacity ?? 0.35) * 100)}%</span>
+              <NumField style={{ fontSize: 12, color: 'var(--mute)', marginLeft: 6 }} value={Math.round((tupletLines?.opacity ?? 0.35) * 100)} suffix="%" min={5} max={100} disabled={!(tupletLines?.visible ?? true)} onCommit={(n) => onTupletLinesChange({ ...tupletLines, opacity: n / 100 })} />
             </div>
           </div>
           <div className="settings-section">

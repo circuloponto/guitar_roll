@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import NumField from './NumField';
 import { Eye, EyeOff } from 'lucide-react';
 import { listColorSchemes } from '../utils/storage';
 import SchemeEditorModal from './SchemeEditorModal';
@@ -59,7 +60,7 @@ export function TrackControls({
           onChange={(e) => { e.stopPropagation(); onSetVolume(track.id, Number(e.target.value) / 100); }}
           onClick={(e) => e.stopPropagation()}
         />
-        <span className="track-slider-val">{Math.round(track.volume * 100)}%</span>
+        <NumField className="track-slider-val" value={Math.round(track.volume * 100)} suffix="%" min={0} max={100} onCommit={(n) => onSetVolume(track.id, n / 100)} />
       </div>
 
       {track.phantomRow && onSetBgOpacity && track.phantomShow && (
@@ -74,7 +75,7 @@ export function TrackControls({
             onChange={(e) => { e.stopPropagation(); onSetBgOpacity(track.id, Number(e.target.value) / 100); }}
             onClick={(e) => e.stopPropagation()}
           />
-          <span className="track-slider-val">{Math.round((track.phantomOpacity ?? 0.5) * 100)}%</span>
+          <NumField className="track-slider-val" value={Math.round((track.phantomOpacity ?? 0.5) * 100)} suffix="%" min={5} max={100} onCommit={(n) => onSetBgOpacity(track.id, n / 100)} />
         </div>
       )}
 

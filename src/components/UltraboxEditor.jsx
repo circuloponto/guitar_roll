@@ -14,6 +14,7 @@ const FILTER_TYPES = [[0, 'low-pass'], [1, 'high-pass'], [2, 'peak']];
 const CLIP_KEY = 'guitar-roll-ub-clipboard';
 
 import SearchSelect from './SearchSelect';
+import NumField from './NumField';
 const B = () => window.beepbox;
 const names = (list) => list.map((o, i) => [i, typeof o === 'string' ? o : o.name]);
 
@@ -28,8 +29,11 @@ function Row({ label, children, className = '', tipExtra = null }) {
 }
 function Slide({ value, min, max, step = 1, onChange, title, carrier, mid }) {
   return (
-    <span className={`rngwrap${mid ? ' midTick' : ''}${carrier ? ' carrier' : ''}`}>
-      <input type="range" min={min} max={max} step={step} value={value} title={title ?? String(value)} onChange={(e) => onChange(Number(e.target.value))} />
+    <span className={`rngwrap${carrier ? ' carrier' : ''}`}>
+      <span className={`rngin${mid ? ' midTick' : ''}`}>
+        <input type="range" min={min} max={max} step={step} value={value} title={title ?? String(value)} onChange={(e) => onChange(Number(e.target.value))} />
+      </span>
+      <NumField className="ub-num" value={value} min={min} max={max} step={step} onCommit={onChange} />
     </span>
   );
 }
