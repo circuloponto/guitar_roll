@@ -206,6 +206,7 @@ export function TrackMenu({
   onGroupTracks, onUngroupTracks, onDuplicateTrack, onLoadAudio, missingAudioIds,
   onTranscribe, onLearn, onToggleHeat, heatTracks = {}, onTogglePhantomShow, onTogglePhantomEdit, onRemoveAudio, onAskDelete, onRename, onOptions,
   onRenameTrackGroup, onToggleTrackGroup, onSetTrackGroupColour, onRemoveTrackGroup,
+  onToggleMute, onToggleSolo, trackColourOf, onSetTrackColour, optionsOpenIds,
 }) {
   const groupById = (id) => trackGroups.find(g => g.id === id) || null;
   useEffect(() => {
@@ -254,7 +255,19 @@ export function TrackMenu({
     <div className="tab-context-menu" style={pos} onMouseDown={stop}>
       <div className="tab-context-menu-title">{selCount > 1 ? `${selCount} tracks selected` : t.name}</div>
       {onRename && <button className="tab-context-menu-item" onClick={() => { onRename(t.id); close(); }}>Rename track</button>}
-      {onOptions && <button className="tab-context-menu-item" onClick={() => { onOptions(t.id); close(); }}>Track options…</button>}
+      {onOptions && <button className="tab-context-menu-item" onClick={() => { onOptions(t.id); close(); }}>{optionsOpenIds?.has(t.id) ? 'Hide track options' : 'Track options…'}</button>}
+      {onToggleMute && <button className="tab-context-menu-item" onClick={() => { onToggleMute(t.id); close(); }}>{t.muted ? 'Unmute' : 'Mute'}</button>}
+      {onToggleSolo && <button className="tab-context-menu-item" onClick={() => { onToggleSolo(t.id); close(); }}>{t.solo ? 'Unsolo' : 'Solo'}</button>}
+      {onSetTrackColour && trackColourOf && (
+        <>
+          <label className="tab-context-menu-colour-picker">
+            <span className="tab-context-menu-label">Colour</span>
+            <span className="tab-context-menu-colour-swatch" style={{ background: trackColourOf(t) }} />
+            <input type="color" value={trackColourOf(t)} onChange={(e) => onSetTrackColour(t.id, e.target.value)} onMouseDown={stop} aria-label="Pick track colour" />
+          </label>
+          {t.colour && <button className="tab-context-menu-item" onClick={() => { onSetTrackColour(t.id, undefined); close(); }}>Reset colour (automatic)</button>}
+        </>
+      )}
       <button
         className="tab-context-menu-item"
         disabled={selCount < 2}

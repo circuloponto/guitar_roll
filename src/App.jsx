@@ -34,6 +34,7 @@ import SettingsModal from './components/SettingsModal';
 import UltraboxEditor from './components/UltraboxEditor';
 import SyncEditor from './components/SyncEditor';
 import TrackStrip from './components/TrackStrip';
+import TrackCabinet from './components/TrackCabinet';
 import { loadPianoSize, applyPianoSize } from './utils/pianoSize';
 import { loadPlayheadMode } from './utils/playheadMode';
 import Arrangement from './components/Arrangement';
@@ -470,6 +471,9 @@ function App() {
   });
   const [showFretNumbers, setShowFretNumbers] = useState(() => {
     try { return localStorage.getItem('guitar-roll-show-fret-numbers') !== 'false'; } catch { return true; }
+  });
+  const [trackStyle, setTrackStyle] = useState(() => {
+    try { return localStorage.getItem('guitar-roll-track-style') === 'cabinet' ? 'cabinet' : 'classic'; } catch { return 'classic'; }
   });
   const [highlightPosition, setHighlightPosition] = useState(() => {
     try { return localStorage.getItem('guitar-roll-highlight-position') !== 'false'; } catch { return true; }
@@ -4056,9 +4060,9 @@ setPositionModeValue(null);
         ))}
       </div>
       )}
-      tracks={(
-        <TrackStrip tracks={tracks} activeTrackId={activeTrackId} {...trackApi} />
-      )}
+      tracks={trackStyle === 'cabinet'
+        ? <TrackCabinet tracks={tracks} activeTrackId={activeTrackId} {...trackApi} />
+        : <TrackStrip tracks={tracks} activeTrackId={activeTrackId} {...trackApi} />}
       synth={(
         <div className="synth-pane">
           <UltraboxEditor
@@ -4506,6 +4510,8 @@ setPositionModeValue(null);
           openScroll={openScroll}
           onOpenScrollChange={(v) => { setOpenScroll(v); try { localStorage.setItem('guitar-roll-open-scroll', String(v)); } catch { /* ignore */ } }}
           showFretNumbers={showFretNumbers}
+          trackStyle={trackStyle}
+          onTrackStyleChange={(v) => { setTrackStyle(v); try { localStorage.setItem('guitar-roll-track-style', v); } catch { /* ignore */ } window.dispatchEvent(new CustomEvent('guitar-roll-fit-tracks', { detail: { push: true } })); }}
           highlightPosition={highlightPosition}
           onHighlightPositionChange={(v) => { setHighlightPosition(v); try { localStorage.setItem('guitar-roll-highlight-position', String(v)); } catch { /* ignore */ } }}
           onShowFretNumbersChange={(v) => { setShowFretNumbers(v); try { localStorage.setItem('guitar-roll-show-fret-numbers', String(v)); } catch { /* ignore */ } }}

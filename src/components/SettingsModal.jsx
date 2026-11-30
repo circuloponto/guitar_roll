@@ -115,7 +115,7 @@ function getSessionSchemes(appState, savedSchemes) {
   });
 }
 
-export default function SettingsModal({ appState, onApplyState, onClose, onHotkeysChange, hoverPreview, onHoverPreviewChange, tupletLines, onTupletLinesChange, autoScroll, onAutoScrollChange, hoverPill, onHoverPillChange, autoSave, onAutoSaveChange, showTimelineVerticalZoomButtons, onShowTimelineVerticalZoomButtonsChange, fretboardAutoForward, onFretboardAutoForwardChange, fretboardAutoForwardExcludeAdjacent, onFretboardAutoForwardExcludeAdjacentChange, swungDisplay, onSwungDisplayChange, resetMultOnSubdiv, onResetMultOnSubdivChange, rhythmAltersSelected, onRhythmAltersSelectedChange, selectingSchemeClosesMenu, onSelectingSchemeClosesMenuChange, accent, onAccentChange, onRestoreAutosave, showSelectedOnFretboard, onShowSelectedOnFretboardChange, noteFade, onNoteFadeChange, toolbarCfg, onToolbarChange, onToolbarReset, txSettings, onTxSettingsChange, learned, onForgetLearning, onRetrain, showFretNumbers, onShowFretNumbersChange, highlightPosition, onHighlightPositionChange, openDots, onOpenDotsChange, openScroll, onOpenScrollChange, initialTab }) {
+export default function SettingsModal({ appState, onApplyState, onClose, onHotkeysChange, hoverPreview, onHoverPreviewChange, tupletLines, onTupletLinesChange, autoScroll, onAutoScrollChange, hoverPill, onHoverPillChange, autoSave, onAutoSaveChange, showTimelineVerticalZoomButtons, onShowTimelineVerticalZoomButtonsChange, fretboardAutoForward, onFretboardAutoForwardChange, fretboardAutoForwardExcludeAdjacent, onFretboardAutoForwardExcludeAdjacentChange, swungDisplay, onSwungDisplayChange, resetMultOnSubdiv, onResetMultOnSubdivChange, rhythmAltersSelected, onRhythmAltersSelectedChange, selectingSchemeClosesMenu, onSelectingSchemeClosesMenuChange, accent, onAccentChange, onRestoreAutosave, showSelectedOnFretboard, onShowSelectedOnFretboardChange, noteFade, onNoteFadeChange, toolbarCfg, onToolbarChange, onToolbarReset, txSettings, onTxSettingsChange, learned, onForgetLearning, onRetrain, showFretNumbers, onShowFretNumbersChange, highlightPosition, onHighlightPositionChange, trackStyle, onTrackStyleChange, openDots, onOpenDotsChange, openScroll, onOpenScrollChange, initialTab }) {
   // ---- saved layouts: presets listed here, a default, and export / import ----
   const [pianoSize, setPianoSizeState] = useState(loadPianoSize);
   const [playheadMode, setPlayheadModeState] = useState(loadPlayheadMode);
@@ -714,6 +714,16 @@ export default function SettingsModal({ appState, onApplyState, onClose, onHotke
   if (activeTab === 'look') {
     pane = colorsView === 'edit' && editingScheme ? renderEditView() : (
       <>
+          <div className="settings-section">
+            <h3>Track List</h3>
+            <p className="settings-desc">How the Tracks window looks. Cabinet is a minimal stack of coloured cards (title, speaker, volume); everything else is in the right-click menu. Both keep your tracks and groups as they are.</p>
+            <div className="settings-row">
+              <select className="duration-select" value={trackStyle || 'classic'} onChange={(e) => onTrackStyleChange(e.target.value)}>
+                <option value="classic">Classic (tabs and rows)</option>
+                <option value="cabinet">Cabinet (minimal cards)</option>
+              </select>
+            </div>
+          </div>
           <div className="settings-section">
             <h3>Accent Color</h3>
             <p className="settings-desc">Highlight color used for the play button, active tabs, selections and the loop region.</p>
