@@ -269,7 +269,7 @@ export default function Dock({ menu, tracks, fretboard, timeline, sync, arrangem
 
   // ---- drag a docked panel by its title bar to dock it somewhere else ----
   const startDrag = (e, id) => {
-    if (e.button !== 0 || e.target.closest('button')) return;
+    if (e.button !== 0 || e.target.closest('button, select, input, option')) return;
     e.preventDefault();
     const sx = e.clientX, sy = e.clientY;
     let active = false;
@@ -329,7 +329,7 @@ export default function Dock({ menu, tracks, fretboard, timeline, sync, arrangem
   };
 
   const startFloatDrag = (e, id) => {
-    if (e.button !== 0 || e.target.closest('button')) return;
+    if (e.button !== 0 || e.target.closest('button, select, input, option')) return;
     e.preventDefault();
     const start = stRef.current.floating[id];
     if (!start) return;
@@ -453,7 +453,7 @@ export default function Dock({ menu, tracks, fretboard, timeline, sync, arrangem
             if (vertical) { style.width = STRIP_PX; } else { style.height = STRIP_PX; }
           }
         }
-        const onDouble = (e) => { if (!e.target.closest('button')) { commit(toggleMinimized(stRef.current, id)); if (minimized && id === 'tracks') fitTracksSoon(); } };
+        const onDouble = (e) => { if (!e.target.closest('button, select, input, option')) { commit(toggleMinimized(stRef.current, id)); if (minimized && id === 'tracks') fitTracksSoon(); } };
         return (
           <div
             key={id}
@@ -478,7 +478,7 @@ export default function Dock({ menu, tracks, fretboard, timeline, sync, arrangem
                 className="dock-handle"
                 onPointerDown={(e) => { if (fl && minimized) return; if (fl) startFloatDrag(e, id); else if (!minimized) startDrag(e, id); }}
                 onDoubleClick={onDouble}
-                onClick={(e) => { if (fl && minimized && !e.target.closest("button")) onDouble(e); }}
+                onClick={(e) => { if (fl && minimized && !e.target.closest('button, select, input, option')) onDouble(e); }}
                 title={fl
                   ? 'Drag to move this window. Double-click to minimise.'
                   : 'Drag onto the edge of another panel to split it, onto its middle to swap, or onto the dock border. Double-click to minimise.'}
