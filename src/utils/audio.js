@@ -776,6 +776,14 @@ export function playNoteAtTime(stringIndex, fret, startTime, duration = 0.3, vel
   playSynth(ctx, freq, startTime, duration, gain, inst, noteProps);
 }
 
+// Metronome volume (0-1.5, 1 = the original loudness), remembered between sessions.
+let clickVolume = (() => { try { const v = parseFloat(localStorage.getItem('guitar-roll-metronome-volume')); return Number.isFinite(v) ? Math.min(1.5, Math.max(0, v)) : 1; } catch { return 1; } })();
+export const getClickVolume = () => clickVolume;
+export function setClickVolume(v) {
+  clickVolume = Math.min(1.5, Math.max(0, v));
+  try { localStorage.setItem('guitar-roll-metronome-volume', String(clickVolume)); } catch { /* ignore */ }
+}
+
 export function playClickAtTime(time, accent = false) {
   const ctx = getAudioContext();
   const osc = ctx.createOscillator();
@@ -788,7 +796,7 @@ export function playClickAtTime(time, accent = false) {
   osc2.type = 'sine';
   osc2.frequency.setValueAtTime(accent ? 3000 : 2000, time);
 
-  const volume = accent ? 0.5 : 0.3;
+  const volume = (accent ? 0.5 : 0.3) * clickVolume;
   const dur = accent ? 0.06 : 0.04;
   gainNode.gain.setValueAtTime(0, time);
   gainNode.gain.linearRampToValueAtTime(volume, time + 0.001);

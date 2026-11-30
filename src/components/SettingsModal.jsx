@@ -1,5 +1,6 @@
 import { DEFAULT_ACCENT } from '../utils/accent';
 import NumField from './NumField';
+import { getClickVolume, setClickVolume, playClickAtTime, getAudioContext } from '../utils/audio';
 import { useState, useEffect } from 'react';
 import ConfirmDialog from './ConfirmDialog';
 import {
@@ -113,6 +114,25 @@ function getSessionSchemes(appState, savedSchemes) {
       isActive,
     };
   });
+}
+
+// Metronome volume: a slider (and a number you can type); it ticks once as you change it so you can hear the level.
+function MetronomeVolume() {
+  const [v, setV] = useState(() => Math.round(getClickVolume() * 100));
+  const last = useState({ t: 0 })[0];
+  const apply = (n) => {
+    setV(n); setClickVolume(n / 100);
+    const now = performance.now();
+    if (now - last.t > 140) { last.t = now; try { playClickAtTime(getAudioContext().currentTime + 0.01, false); } catch { /* ignore */ } }
+  };
+  return (
+    <div className="settings-row" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+      <span style={{ fontSize: 13, color: 'var(--soft)' }}>Volume</span>
+      <input type="range" min={0} max={150} step={1} value={v} onChange={(e) => apply(Number(e.target.value))} style={{ width: 160 }} />
+      <NumField style={{ fontSize: 12, color: 'var(--mute)', minWidth: 40 }} value={v} suffix="%" min={0} max={150} onCommit={apply} />
+      <button className="settings-btn" onClick={() => apply(100)} disabled={v === 100}>Reset</button>
+    </div>
+  );
 }
 
 export default function SettingsModal({ appState, onApplyState, onClose, onHotkeysChange, hoverPreview, onHoverPreviewChange, tupletLines, onTupletLinesChange, autoScroll, onAutoScrollChange, hoverPill, onHoverPillChange, autoSave, onAutoSaveChange, showTimelineVerticalZoomButtons, onShowTimelineVerticalZoomButtonsChange, fretboardAutoForward, onFretboardAutoForwardChange, fretboardAutoForwardExcludeAdjacent, onFretboardAutoForwardExcludeAdjacentChange, swungDisplay, onSwungDisplayChange, resetMultOnSubdiv, onResetMultOnSubdivChange, rhythmAltersSelected, onRhythmAltersSelectedChange, selectingSchemeClosesMenu, onSelectingSchemeClosesMenuChange, accent, onAccentChange, onRestoreAutosave, showSelectedOnFretboard, onShowSelectedOnFretboardChange, noteFade, onNoteFadeChange, toolbarCfg, onToolbarChange, onToolbarReset, txSettings, onTxSettingsChange, learned, onForgetLearning, onRetrain, showFretNumbers, onShowFretNumbersChange, highlightPosition, onHighlightPositionChange, trackStyle, onTrackStyleChange, titleWidth, onTitleWidthChange, openDots, onOpenDotsChange, openScroll, onOpenScrollChange, initialTab }) {
@@ -816,6 +836,11 @@ export default function SettingsModal({ appState, onApplyState, onClose, onHotke
     );
   } else if (activeTab === 'playback') {
     pane = (<>
+          <div className="settings-section">
+            <h3>Metronome</h3>
+            <p className="settings-desc">How loud the metronome click is. 100% is the original level; you can go up to 150%.</p>
+            <MetronomeVolume />
+          </div>
           <div className="settings-section">
             <h3>Playhead behaviour</h3>
             <p className="settings-desc">What the playhead does when you pause with Space and when you press Enter.</p>
