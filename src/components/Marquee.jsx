@@ -1,59 +1,87 @@
 import { useEffect, useRef, useState } from 'react';
 
-// Ticker-tape text: fits normally, and only when the text is wider than its box does it pan across (pause, scroll to the end,
-// pause, scroll back). Put the sizing/overflow CSS on `className`; it is the clipping box.
+const GAP = 28; // px of space between the end of the text and its repeat
+
+// Ticker-tape text: fits normally, and only when the text is wider than its box does it scroll. It runs in one
+// direction and wraps around (the text comes back in from the other side). Put the sizing CSS on `className`.
 export default function Marquee({ children, className = '', title, as: Tag = 'span', ...rest }) {
   const box = useRef(null);
-  const inner = useRef(null);
-  const [d, setD] = useState(0);
+  const first = useRef(null);
+  const [dist, setDist] = useState(0);
   useEffect(() => {
     const measure = () => {
-      if (!box.current || !inner.current) return;
-      const over = inner.current.scrollWidth - box.current.clientWidth;
-      setD(over > 2 ? over + 4 : 0);
+      if (!box.current || !first.current) return;
+      const w = first.current.offsetWidth;
+      setDist(w - box.current.clientWidth > 2 ? w + GAP : 0);
     };
     measure();
     const ro = new ResizeObserver(measure);
-    ro.observe(box.current); ro.observe(inner.current);
+    ro.observe(box.current); ro.observe(first.current);
     return () => ro.disconnect();
   }, [children]);
   return (
-    <Tag ref={box} className={`marquee ${d ? 'marquee-run' : ''} ${className}`} title={title} {...rest}
-      style={{ ...(rest.style || {}), ...(d ? { '--mq-d': `-${d}px`, '--mq-t': `${Math.max(4, d / 28 + 3)}s` } : null) }}>
-      <span ref={inner} className="marquee-in">{children}</span>
+    <Tag ref={box} className={`marquee ${dist ? 'marquee-run' : ''} ${className}`} title={title} {...rest}
+      style={{ ...(rest.style || {}), ...(dist ? { '--mq-d': `-${dist}px`, '--mq-t': `${Math.max(5, dist / 35 + 1.5)}s` } : null) }}>
+      <span className="marquee-in">
+        <span ref={first} className="marquee-copy">{children}</span>
+        {dist > 0 && <><span className="marquee-gap" style={{ width: GAP }} /><span className="marquee-copy" aria-hidden="true">{children}</span></>}
+      </span>
     </Tag>
   );
 }
 
-// The same for a text input (the session title): while it is not focused and the text overflows, it pans by itself.
+// The same for a text input (the session title): while it is idle and the text overflows, a scrolling copy of the
+// text is shown over it (the input's own text is hidden); click or type in it and it is the plain input again.
 export function MarqueeInput(props) {
   const ref = useRef(null);
-  const activity = useRef(-1e9); // last time the user typed/clicked in it: it holds still while being edited
-  const { onKeyDown, onMouseDown, onChange, ...rest } = props;
-  const touch = () => { activity.current = performance.now(); };
+  const [idle, setIdle] = useState(true);
+  const [over, setOver] = useState(null); // { dist, font, padLeft, color } while the text does not fit
+  const lastTouch = useRef(-1e9);
+  const { onKeyDown, onMouseDown, onChange, onFocus, onBlur, style, className = '', ...rest } = props;
+  const touch = () => { lastTouch.current = performance.now(); setIdle(false); };
+
+  // idle again 2.5 s after the last key or click (focused or not), and straight away when it loses focus
   useEffect(() => {
-    let raf, pos = 0, dir = 1, wait = 0, last = 0;
-    const tick = (now) => {
-      const el = ref.current;
-      const dt = last ? Math.min(50, now - last) : 16; last = now;
-      if (el && now - activity.current > 2500) {
-        const max = el.scrollWidth - el.clientWidth;
-        if (max > 2) {
-          if (now >= wait) {
-            pos = Math.max(0, Math.min(max, pos + dir * 0.04 * dt)); // our own float position: scrollLeft may round
-            el.scrollLeft = Math.round(pos);
-            if (pos >= max && dir > 0) { dir = -1; wait = now + 1200; }
-            else if (pos <= 0 && dir < 0) { dir = 1; wait = now + 1200; }
-          }
-        } else { pos = 0; if (el.scrollLeft) el.scrollLeft = 0; }
-      } else { pos = 0; }
-      raf = requestAnimationFrame(tick);
+    if (idle) return undefined;
+    const t = setInterval(() => { if (performance.now() - lastTouch.current > 2500) setIdle(true); }, 400);
+    return () => clearInterval(t);
+  }, [idle]);
+
+  useEffect(() => {
+    const measure = () => {
+      const el = ref.current; if (!el) return;
+      const cs = getComputedStyle(el);
+      const probe = document.createElement('span');
+      probe.style.cssText = `position:absolute;visibility:hidden;white-space:pre;font:${cs.font};letter-spacing:${cs.letterSpacing}`;
+      probe.textContent = el.value; document.body.appendChild(probe);
+      const w = probe.offsetWidth; probe.remove();
+      const inner = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      setOver(w - inner > 2 ? { dist: w + GAP, font: cs.font, padLeft: parseFloat(cs.paddingLeft), padRight: parseFloat(cs.paddingRight), color: cs.color, w } : null);
     };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, []);
-  return <input ref={ref} {...rest}
-    onKeyDown={(e) => { touch(); onKeyDown?.(e); }}
-    onMouseDown={(e) => { touch(); onMouseDown?.(e); }}
-    onChange={(e) => { touch(); onChange?.(e); }} />;
+    measure();
+    const ro = new ResizeObserver(measure); if (ref.current) ro.observe(ref.current);
+    return () => ro.disconnect();
+  }, [props.value]);
+
+  const running = idle && over;
+  return (
+    <span style={{ position: 'relative', display: 'inline-flex' }}>
+      <input ref={ref} {...rest} className={className} value={props.value}
+        style={{ ...style, ...(running ? { color: 'transparent', caretColor: 'transparent' } : null) }}
+        onKeyDown={(e) => { touch(); onKeyDown?.(e); }}
+        onMouseDown={(e) => { touch(); onMouseDown?.(e); }}
+        onChange={(e) => { touch(); onChange?.(e); }}
+        onFocus={(e) => { touch(); onFocus?.(e); }}
+        onBlur={(e) => { lastTouch.current = -1e9; setIdle(true); onBlur?.(e); }} />
+      {running && (
+        <span aria-hidden="true" style={{ position: 'absolute', left: over.padLeft, right: over.padRight, top: 0, bottom: 0, overflow: 'hidden', pointerEvents: 'none', display: 'flex', alignItems: 'center', font: over.font, color: over.color }}>
+          <span className="marquee-run" style={{ '--mq-d': `-${over.dist}px`, '--mq-t': `${Math.max(5, over.dist / 35 + 1.5)}s`, display: 'inline-flex', whiteSpace: 'pre' }}>
+            <span className="marquee-in" style={{ display: 'inline-flex' }}>
+              <span>{props.value}</span><span style={{ width: GAP }} /><span>{props.value}</span>
+            </span>
+          </span>
+        </span>
+      )}
+    </span>
+  );
 }

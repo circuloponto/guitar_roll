@@ -3875,11 +3875,14 @@ html[data-piano-size='hidden'] .piano-key-label { display: none; }
 .folder-row.drop-inside { outline: 1px solid var(--accent); background: color-mix(in srgb, var(--accent) 20%, transparent); }
 .templates-search-empty { padding: 8px 12px; color: var(--soft); }
 
-/* Marquee: text that pans only when it does not fit */
+/* Marquee: text that scrolls (and wraps around) only when it does not fit */
 .marquee { overflow: hidden; text-overflow: clip; white-space: nowrap; min-width: 0; }
-.marquee-in { display: inline-block; white-space: nowrap; }
-.marquee-run > .marquee-in { animation: marquee-pan var(--mq-t, 6s) linear infinite alternate; }
-@keyframes marquee-pan { 0%, 14% { transform: translateX(0); } 86%, 100% { transform: translateX(var(--mq-d)); } }
+.marquee-in { display: inline-flex; white-space: nowrap; }
+.marquee-copy { display: inline-block; white-space: nowrap; }
+.marquee-gap { display: inline-block; flex-shrink: 0; }
+.marquee-run > .marquee-in { animation: marquee-wrap var(--mq-t, 8s) linear infinite; }
+.marquee-run.marquee-run > .marquee-in { will-change: transform; }
+@keyframes marquee-wrap { 0%, 10% { transform: translateX(0); } 100% { transform: translateX(var(--mq-d)); } }
 @media (prefers-reduced-motion: reduce) { .marquee-run > .marquee-in { animation: none; } .marquee { text-overflow: ellipsis; } }
 /* minimised floating windows sit on the shelf: tidy chips with a readable name */
 .dock-panel.floating.minimized { box-shadow: 0 1px 4px rgba(0,0,0,0.35); }
