@@ -25,7 +25,7 @@ import { refingerNotes, refingerNotesOctave, countInPosition, bestPosition } fro
 import { detectBeats, fitTempo } from './utils/beatDetect';
 import { makeTempoMap } from './utils/tempoMap';
 import { getClips, getSyncPoints, makeWarp, clipEndBeat, clipBeatToTime, clipLenBeats, secPerBeat, splitClips, pasteClips, newClip, MIN_CLIP_SEC } from './utils/audioClips';
-import { getMidiNote, closestComboForPitch, getComboForPosition, midiToPitchRow, pitchRowCombos, TOTAL_PITCH_ROWS, setTuning, getTuning } from './utils/pitchMap';
+import { getMidiNote, closestComboForPitch, getComboForPosition, midiToPitchRow, pitchRowCombos, TOTAL_PITCH_ROWS, setTuning, getTuning, setFretboard, getFretboardShape } from './utils/pitchMap';
 import TemplatesPanel from './components/TemplatesPanel';
 import { defaultTemplates } from './utils/templateDefaults';
 import { placeTemplate, captureNotes, newTemplateId } from './utils/templateOps';
@@ -485,6 +485,7 @@ function App() {
   }, [titleWidth]);
   const [flatNames, setFlatNames] = useState(() => getUseFlats());
   const [tuning, setTuningState] = useState(() => getTuning());
+  const [shape, setShapeState] = useState(() => getFretboardShape());
   const [highlightPosition, setHighlightPosition] = useState(() => {
     try { return localStorage.getItem('guitar-roll-highlight-position') !== 'false'; } catch { return true; }
   });
@@ -793,6 +794,10 @@ function App() {
     if (data.loopEnd !== undefined) setLoopEnd(data.loopEnd);
     if (Array.isArray(data.tuning) && data.tuning.length >= 1 && data.tuning.length <= 12 && data.tuning.every(v => Number.isInteger(v))) {
       setTuning(data.tuning); setTuningState(data.tuning.slice());
+    }
+    if (data.fretboard && Number.isInteger(data.fretboard.frets) && data.fretboard.frets >= 5 && data.fretboard.frets <= 48 && Array.isArray(data.fretboard.dots)) {
+      setFretboard(data.fretboard.frets, data.fretboard.dots, Array.isArray(data.fretboard.doubles) ? data.fretboard.doubles : []);
+      setShapeState(getFretboardShape());
     }
     if (data.stringColors !== undefined) setStringColors(data.stringColors);
     if (data.synesthesia !== undefined) setSynesthesia(data.synesthesia);
@@ -3966,27 +3971,38 @@ setPositionModeValue(null);
         onAssignSongToGroup={handleAssignSongToGroup}
       />
   );
-  // Change the tuning / number of strings. `shift` moves existing notes to other string numbers so they stay on the
-  // same physical string (adding a low string = +1; the high strings keep their numbers); notes left without a string
-  // are removed (after asking). Frets are kept, so the notes sound like they would if you retuned the instrument.
-  const changeTuning = (next, shift = 0) => {
-    const n = next.length;
-    const gone = (x) => { const s = x.stringIndex + shift; return s < 0 || s >= n; };
-    const remap = (list) => (list || []).filter(x => !gone(x)).map(x => ({ ...x, stringIndex: x.stringIndex + shift }));
+  // Change the fretboard set-up: tuning / number of strings and, optionally, the number of frets and inlay dots.
+  // `shift` moves existing notes to other string numbers so they stay on the same physical string (adding a low string
+  // = +1; the high strings keep their numbers). Notes left without a string or past the last fret are removed (after
+  // asking). Frets are kept, so the notes sound like they would if you retuned the instrument.
+  const changeSetup = (next, shift = 0) => {
+    const tuningNext = next.tuning || getTuning();
+    const n = tuningNext.length;
+    const cur = getFretboardShape();
+    const frets = next.frets ?? cur.frets;
+    const dots = next.dots ?? cur.dots.filter(f => f <= frets);
+    const doubles = next.doubles ?? cur.doubles.filter(f => f <= frets);
+    const gone = (x) => { const st = x.stringIndex + shift; return st < 0 || st >= n || x.fret > frets; };
+    const fix = (x) => ({ ...x, stringIndex: x.stringIndex + shift, ...(x.slideTo != null ? { slideTo: Math.min(frets, x.slideTo) } : {}) });
+    const remap = (list) => (list || []).filter(x => !gone(x)).map(fix);
     const remapTrack = (t) => ({ ...t, notes: remap(t.notes), ...(t.phantom ? { phantom: remap(t.phantom) } : {}) });
     let dropped = 0;
     const count = (t) => { dropped += (t.notes || []).filter(gone).length + (t.phantom || []).filter(gone).length; };
     tracksRef.current.forEach(count);
     songs.forEach(sg => (sg.snapshot?.tracks || []).forEach(count));
-    if (dropped && !window.confirm(`${dropped} note${dropped === 1 ? ' is' : 's are'} on strings that will no longer exist and will be removed. Continue?`)) return false;
-    setTuning(next);
+    if (dropped && !window.confirm(`${dropped} note${dropped === 1 ? ' is' : 's are'} on strings or frets that will no longer exist and will be removed. Continue?`)) return false;
+    setTuning(tuningNext);
+    setFretboard(frets, dots, doubles);
     setTracksRaw(prev => { const out = prev.map(remapTrack); tracksRef.current = out; return out; });
     setSongs(prev => prev.map(sg => (sg.snapshot?.tracks ? { ...sg, snapshot: { ...sg.snapshot, tracks: sg.snapshot.tracks.map(remapTrack) } } : sg)));
     setStringColors(old => Array.from({ length: n }, (_, i) => old[i - shift] || '#ffffff'));
     setSelectedNotes(new Set());
-    setTuningState(next.slice());
+    setPosition(p => Math.max(0, Math.min(Math.max(0, frets - 4), p)));
+    setTuningState(tuningNext.slice());
+    setShapeState({ frets, dots, doubles });
     return true;
   };
+  const changeTuning = (nextTuning, shift = 0) => changeSetup({ tuning: nextTuning }, shift);
 
   const trackApi = {
     onSwitchTrack: switchTrack,
@@ -4546,7 +4562,9 @@ setPositionModeValue(null);
           onOpenScrollChange={(v) => { setOpenScroll(v); try { localStorage.setItem('guitar-roll-open-scroll', String(v)); } catch { /* ignore */ } }}
           showFretNumbers={showFretNumbers}
           tuning={tuning}
+          fretShape={shape}
           onTuningChange={changeTuning}
+          onSetupChange={changeSetup}
           flatNames={flatNames}
           onFlatNamesChange={(v) => { setUseFlats(v); setFlatNames(v); }}
           titleWidth={titleWidth}

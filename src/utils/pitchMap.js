@@ -1,6 +1,8 @@
-import { NUM_STRINGS, NUM_FRETS, setNumStrings } from './constants';
+import { NUM_STRINGS, NUM_FRETS, FRET_DOTS, DOUBLE_DOTS, setNumStrings, setFretboardShape } from './constants';
 
 // Open string MIDI values: E2=40, A2=45, D3=50, G3=55, B3=59, E4=64
+let TOTAL_FRETS = NUM_FRETS + 1; // 0..NUM_FRETS
+let MAX_POSITION = Math.max(0, NUM_FRETS - 4);
 export const STANDARD_TUNING = [40, 45, 50, 55, 59, 64];
 // Mutated in place when the tuning changes, so every importer sees the current strings.
 export const OPEN_STRING_MIDI = (() => {
@@ -11,10 +13,27 @@ export const OPEN_STRING_MIDI = (() => {
   return STANDARD_TUNING.slice();
 })();
 setNumStrings(OPEN_STRING_MIDI.length);
+// Standard inlay dots for a neck of this length: 3 5 7 9, double at 12, and the same again every octave.
+export function defaultDots(frets) {
+  const dots = [], doubles = [];
+  for (let oct = 0; oct * 12 < frets; oct++) {
+    [3, 5, 7, 9, 12].forEach((d) => { const f = oct * 12 + d; if (f <= frets) { dots.push(f); if (d === 12) doubles.push(f); } });
+  }
+  return { dots, doubles };
+}
+// Saved fretboard shape (the app default; projects carry their own)
+(() => {
+  try {
+    const sh = JSON.parse(localStorage.getItem('guitar-roll-fretboard'));
+    if (sh && Number.isInteger(sh.frets) && sh.frets >= 5 && sh.frets <= 48 && Array.isArray(sh.dots) && Array.isArray(sh.doubles)) {
+      setFretboardShape(sh.frets, sh.dots.filter(Number.isInteger), sh.doubles.filter(Number.isInteger));
+      TOTAL_FRETS = NUM_FRETS + 1; MAX_POSITION = Math.max(0, NUM_FRETS - 4);
+    }
+  } catch { /* ignore */ }
+})();
+export const getFretboardShape = () => ({ frets: NUM_FRETS, dots: FRET_DOTS.slice(), doubles: DOUBLE_DOTS.slice() });
 export const getTuning = () => OPEN_STRING_MIDI.slice();
-const TOTAL_FRETS = NUM_FRETS + 1; // 0..25
 
-const MAX_POSITION = Math.max(0, NUM_FRETS - 4);
 
 import { displayName } from './noteNames';
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
@@ -44,6 +63,14 @@ function rebuildPitchList() {
   PITCH_LIST.forEach((midi, i) => midiToRowMap.set(midi, i));
 }
 rebuildPitchList();
+
+// Change the number of frets and the inlay dots.
+export function setFretboard(frets, dots, doubles) {
+  setFretboardShape(frets, dots, doubles);
+  TOTAL_FRETS = NUM_FRETS + 1; MAX_POSITION = Math.max(0, NUM_FRETS - 4);
+  rebuildPitchList();
+  try { localStorage.setItem('guitar-roll-fretboard', JSON.stringify({ frets, dots, doubles })); } catch { /* ignore */ }
+}
 
 // Change the tuning (MIDI numbers, lowest string first); the number of strings follows its length.
 export function setTuning(next) {

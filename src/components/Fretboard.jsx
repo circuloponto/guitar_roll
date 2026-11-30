@@ -71,13 +71,12 @@ const RIGHT_GUTTER_PX = 44;            // room for two-digit fret numbers
 const RIGHT_GUTTER_NO_NUMBERS_PX = 16; // when the numbers are turned off
 const BASE_FRET_HEIGHT = 40; // pixels per fret cell at zoom 1
 
-// Total cells = NUM_FRETS + 1 (fret 0 is open string, frets 1..NUM_FRETS are normal)
-const TOTAL_CELLS = NUM_FRETS + 1;
 
 
 
 export default function Fretboard({ onNoteClick, onAdjacentClick, onMoveNote, onDurationChange, onBeatChange, saveSnapshot, commitDrag, freeMode = false, totalBeats, activeNotes = [], selectedExtraNotes = [], backgroundActiveNotes = [], playingNotes = [], playheadBeatRef = null, tempoMap = null, noteFadeFactor = 1, showFretNumbers = true, highlightPosition = true, openDots = true, openScroll = true, stringColors, getNoteColor, hoveredNote, setHoveredNote, hotkeys, hoverPreview = false, onGroupEdit, hoverVolume = 0.3, previewInstrument, previewVolume = 1, snapUnit = 1, fretboardZoom = 1, setFretboardZoom, voicingPreview, onDeleteNote, onDeleteNotes, notes = [], selectedBeat, selectedNotes, setSelectedNotes, autoScroll, hoverPill, timelineBodyRef, timelineZoom = 1, barSubdivisions = 4, position = 0, setPosition, setPlayheadPreview, setSelectedBeat, fretboardAutoForward = false, swing, swungDisplay, playing = false, positionMode = false, positionModeValue = null }) {
   const previewRef = useRef({}); previewRef.current = { inst: previewInstrument, vol: previewVolume };
+  const TOTAL_CELLS = NUM_FRETS + 1; // fret 0 is the open string; follows the set-up
   const FRET_HEIGHT = BASE_FRET_HEIGHT * fretboardZoom;
   const GRID_HEIGHT = TOTAL_CELLS * FRET_HEIGHT;
   const cellTopPx = (cell) => cell * FRET_HEIGHT;

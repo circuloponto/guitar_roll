@@ -1,5 +1,5 @@
 import { compressToEncodedURIComponent, decompressFromEncodedURIComponent } from 'lz-string';
-import { getTuning } from './pitchMap';
+import { getTuning, getFretboardShape } from './pitchMap';
 import { NUM_BARS, SUBDIVISIONS, BPM } from './constants';
 import { loadCustomPresets } from './audio';
 
@@ -76,6 +76,7 @@ export function getSessionState(appState) {
     sessionSchemes: getSessionSchemes(appState),
     synthPresets: loadCustomPresets(),
     tuning: getTuning(),
+    fretboard: getFretboardShape(),
   };
 }
 

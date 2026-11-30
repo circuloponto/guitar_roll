@@ -3972,3 +3972,25 @@ html[data-piano-size='hidden'] .piano-key-label { display: none; }
 .tuning-strings { display: flex; gap: 4px; flex-wrap: wrap; }
 .tuning-string-select { width: 62px; padding-left: 4px; padding-right: 2px; }
 .tuning-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+
+/* Set-ups (Settings > Fretboard) */
+.setups { display: flex; flex-direction: column; gap: 14px; }
+.setups-title { font-size: 12px; font-weight: 600; color: var(--fg); margin-bottom: 6px; }
+.setups-sub { font-weight: 400; color: var(--mute); }
+.shape-editor { margin-top: 10px; }
+.shape-row { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--soft); flex-wrap: wrap; }
+.shape-frets { min-width: 28px; text-align: center; font-size: 14px; color: var(--fg); }
+.shape-dots-label { font-size: 11px; color: var(--mute); margin: 8px 0 4px; }
+.shape-chips { display: flex; flex-wrap: wrap; gap: 3px; }
+.shape-chip { display: flex; flex-direction: column; align-items: center; width: 28px; padding: 2px 0; background: var(--off); border: 1px solid var(--hairline); border-radius: 5px; color: var(--soft); cursor: pointer; font-size: 11px; line-height: 1.1; }
+.shape-chip:hover { border-color: var(--accent); }
+.shape-chip.single, .shape-chip.double { background: var(--accent-soft); border-color: var(--accent); color: var(--fg); }
+.shape-chip-dot { font-size: 13px; height: 14px; color: var(--accent-hi); }
+.setups-list { display: flex; flex-direction: column; gap: 4px; }
+.setup-row { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border: 1px solid var(--hairline); border-radius: 6px; background: var(--raise); }
+.setup-row.in-use { border-color: var(--accent); }
+.setup-info { flex: 1; min-width: 0; }
+.setup-name { font-size: 13px; color: var(--fg); font-weight: 600; }
+.setup-sum { font-size: 11px; color: var(--mute); }
+.setup-badge { margin-left: 8px; font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 8px; background: var(--accent-soft); color: var(--accent-hi); }
+.setup-draft { margin-top: 10px; padding: 10px; border: 1px solid var(--accent); border-radius: 8px; display: flex; flex-direction: column; gap: 8px; }

@@ -17,7 +17,6 @@ import { prepareScrub, scrubTarget, scrubStop, scrubHold } from '../utils/scrubV
 import PitchHeat from './PitchHeat';
 import { clipSpans, clipBeatToTime, clipTimeToBeat, linearMap } from '../utils/audioClips';
 
-const TOTAL_FRETS_PER_STRING = NUM_FRETS + 1;
 const BASE_ROW_HEIGHT = 20; // pixels per pitch row at 1x vertical zoom
 export const VERTICAL_ZOOM_MIN = 0.4;
 export const VERTICAL_ZOOM_MAX = 4;

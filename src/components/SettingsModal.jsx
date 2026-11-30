@@ -1,6 +1,6 @@
 import { DEFAULT_ACCENT } from '../utils/accent';
 import NumField from './NumField';
-import TuningEditor from './TuningEditor';
+import SetupsPanel from './SetupsPanel';
 import { getClickVolume, setClickVolume, playClickAtTime, getAudioContext } from '../utils/audio';
 import { useState, useEffect } from 'react';
 import ConfirmDialog from './ConfirmDialog';
@@ -136,7 +136,7 @@ function MetronomeVolume() {
   );
 }
 
-export default function SettingsModal({ appState, onApplyState, onClose, onHotkeysChange, hoverPreview, onHoverPreviewChange, tupletLines, onTupletLinesChange, autoScroll, onAutoScrollChange, hoverPill, onHoverPillChange, autoSave, onAutoSaveChange, showTimelineVerticalZoomButtons, onShowTimelineVerticalZoomButtonsChange, fretboardAutoForward, onFretboardAutoForwardChange, fretboardAutoForwardExcludeAdjacent, onFretboardAutoForwardExcludeAdjacentChange, swungDisplay, onSwungDisplayChange, resetMultOnSubdiv, onResetMultOnSubdivChange, rhythmAltersSelected, onRhythmAltersSelectedChange, selectingSchemeClosesMenu, onSelectingSchemeClosesMenuChange, accent, onAccentChange, onRestoreAutosave, showSelectedOnFretboard, onShowSelectedOnFretboardChange, noteFade, onNoteFadeChange, toolbarCfg, onToolbarChange, onToolbarReset, txSettings, onTxSettingsChange, learned, onForgetLearning, onRetrain, showFretNumbers, onShowFretNumbersChange, highlightPosition, onHighlightPositionChange, trackStyle, onTrackStyleChange, tuning, onTuningChange, flatNames, onFlatNamesChange, titleWidth, onTitleWidthChange, openDots, onOpenDotsChange, openScroll, onOpenScrollChange, initialTab }) {
+export default function SettingsModal({ appState, onApplyState, onClose, onHotkeysChange, hoverPreview, onHoverPreviewChange, tupletLines, onTupletLinesChange, autoScroll, onAutoScrollChange, hoverPill, onHoverPillChange, autoSave, onAutoSaveChange, showTimelineVerticalZoomButtons, onShowTimelineVerticalZoomButtonsChange, fretboardAutoForward, onFretboardAutoForwardChange, fretboardAutoForwardExcludeAdjacent, onFretboardAutoForwardExcludeAdjacentChange, swungDisplay, onSwungDisplayChange, resetMultOnSubdiv, onResetMultOnSubdivChange, rhythmAltersSelected, onRhythmAltersSelectedChange, selectingSchemeClosesMenu, onSelectingSchemeClosesMenuChange, accent, onAccentChange, onRestoreAutosave, showSelectedOnFretboard, onShowSelectedOnFretboardChange, noteFade, onNoteFadeChange, toolbarCfg, onToolbarChange, onToolbarReset, txSettings, onTxSettingsChange, learned, onForgetLearning, onRetrain, showFretNumbers, onShowFretNumbersChange, highlightPosition, onHighlightPositionChange, trackStyle, onTrackStyleChange, tuning, onTuningChange, fretShape, onSetupChange, flatNames, onFlatNamesChange, titleWidth, onTitleWidthChange, openDots, onOpenDotsChange, openScroll, onOpenScrollChange, initialTab }) {
   // ---- saved layouts: presets listed here, a default, and export / import ----
   const [pianoSize, setPianoSizeState] = useState(loadPianoSize);
   const [playheadMode, setPlayheadModeState] = useState(loadPlayheadMode);
@@ -1142,8 +1142,8 @@ export default function SettingsModal({ appState, onApplyState, onClose, onHotke
               ))}
             </div>
 
-            <span className="settings-sublabel">Tuning &amp; strings</span>
-            <TuningEditor tuning={tuning} onChange={onTuningChange} />
+            <span className="settings-sublabel">Fretboard set-ups</span>
+            <SetupsPanel tuning={tuning} shape={fretShape} onSetupChange={onSetupChange} />
 
             <span className="settings-sublabel">Display</span>
             <div className="settings-row">
