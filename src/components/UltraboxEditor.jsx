@@ -27,13 +27,13 @@ function Row({ label, children, className = '', tipExtra = null }) {
     </div>
   );
 }
-function Slide({ value, min, max, step = 1, onChange, title, carrier, mid }) {
+function Slide({ value, min, max, step = 1, onChange, title, carrier, mid, noNum }) {
   return (
     <span className={`rngwrap${carrier ? ' carrier' : ''}`}>
       <span className={`rngin${mid ? ' midTick' : ''}`}>
         <input type="range" min={min} max={max} step={step} value={value} title={title ?? String(value)} onChange={(e) => onChange(Number(e.target.value))} />
       </span>
-      <NumField className="ub-num" value={value} min={min} max={max} step={step} onCommit={onChange} />
+      {!noNum && <NumField className="ub-num" value={value} min={min} max={max} step={step} onCommit={onChange} />}
     </span>
   );
 }
@@ -555,21 +555,21 @@ export default function UltraboxEditor({ currentInstrument, onInstrumentChange }
           <div className="selectRow">
             <div className="numcell">
               <span className="tip">Volume:</span>
-              <input type="number" min={-C.volumeRange / 2} max={C.volumeRange / 2} step={1} value={inst.volume}
+              <input type="number" min={-C.volumeRange / 2} max={C.volumeRange / 2} step={1} value={inst.volume} onFocus={(e) => e.target.select()}
                 onChange={(e) => { const v = Math.max(-C.volumeRange / 2, Math.min(C.volumeRange / 2, Math.round(Number(e.target.value) || 0))); update(() => { inst.volume = v; }); }} />
             </div>
-            <Slide mid min={-C.volumeRange / 2} max={C.volumeRange / 2} value={inst.volume} onChange={set('volume')} title={`Volume ${inst.volume}`} />
+            <Slide noNum mid min={-C.volumeRange / 2} max={C.volumeRange / 2} value={inst.volume} onChange={set('volume')} title={`Volume ${inst.volume}`} />
           </div>
           <div className="selectRow">
             <div className="numcell" style={{ display: 'flex', alignItems: 'flex-start', gap: 6 }}>
               <div>
                 <span className="tip">Pan:</span>
-                <input type="number" min={0} max={C.panMax} step={1} value={inst.pan}
+                <input type="number" min={0} max={C.panMax} step={1} value={inst.pan} onFocus={(e) => e.target.select()}
                   onChange={(e) => { const v = Math.max(0, Math.min(C.panMax, Math.round(Number(e.target.value) || 0))); update(() => { inst.pan = v; inst.effects |= effBit('panning'); }); }} />
               </div>
               <button className="pan-toggle" onClick={() => setOpenPan(o => !o)} title="Pan delay">▾</button>
             </div>
-            <Slide mid min={0} max={C.panMax} value={inst.pan} onChange={(v) => update(() => { inst.pan = v; inst.effects |= effBit('panning'); })} title={panOn ? `Pan ${inst.pan}` : 'Move to turn panning on'} />
+            <Slide noNum mid min={0} max={C.panMax} value={inst.pan} onChange={(v) => update(() => { inst.pan = v; inst.effects |= effBit('panning'); })} title={panOn ? `Pan ${inst.pan}` : 'Move to turn panning on'} />
           </div>
           {openPan && (
             <Row label="Pan Delay:"><Slide min={0} max={20} value={inst.panDelay} onChange={(v) => update(() => { inst.panDelay = v; inst.effects |= effBit('panning'); })} /></Row>
