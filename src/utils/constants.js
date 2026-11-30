@@ -1,4 +1,6 @@
-export const NUM_STRINGS = 6;
+// Live binding: changes when the tuning / number of strings is changed (see pitchMap.setTuning)
+export let NUM_STRINGS = 6;
+export function setNumStrings(n) { NUM_STRINGS = n; }
 export const NUM_FRETS = 24;
 export const NUM_BARS = 16;
 export const SUBDIVISIONS = 4; // 4 subdivisions per bar (16th note feel)

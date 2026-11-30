@@ -14,7 +14,7 @@ const GROUP_H = 44;
 const RULER_H = 22;
 const SECTION_H = 22;
 const TOP_H = RULER_H + SECTION_H;
-const OPEN = [40, 45, 50, 55, 59, 64];
+import { OPEN_STRING_MIDI as OPEN } from '../utils/pitchMap';
 
 // Arrangement: one horizontal lane per track, like Ableton's arrangement view. The header on the
 // left holds the track's controls and its lane on the right shows its notes (or waveform) on the

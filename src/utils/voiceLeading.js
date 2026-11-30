@@ -1,7 +1,5 @@
 import { NUM_STRINGS, NUM_FRETS } from './constants';
-import { getMidiNote } from './pitchMap';
-
-const OPEN_STRING_MIDI = [40, 45, 50, 55, 59, 64];
+import { getMidiNote, OPEN_STRING_MIDI } from './pitchMap';
 const MAX_FRET_SPAN = 4;
 const MAX_FRETTED_FINGERS = 4;
 

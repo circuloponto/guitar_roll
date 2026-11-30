@@ -21,7 +21,7 @@ export const CLIPBOARD_VERSION = 1;
 // Eight Fold Way's fretboard rule (fixed window [pos, pos+4]): the lowest fret that
 // sits inside the window, otherwise the nearest real fret outside it. Reproduced
 // here so both apps resolve a pitch to the same string/fret for a given window.
-const OPEN = [40, 45, 50, 55, 59, 64];
+import { OPEN_STRING_MIDI as OPEN } from './pitchMap';
 const WINDOW = 4;
 export function windowFret(midi, pos) {
   let best = null;

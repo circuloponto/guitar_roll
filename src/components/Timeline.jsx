@@ -18,7 +18,6 @@ import PitchHeat from './PitchHeat';
 import { clipSpans, clipBeatToTime, clipTimeToBeat, linearMap } from '../utils/audioClips';
 
 const TOTAL_FRETS_PER_STRING = NUM_FRETS + 1;
-const totalRows = TOTAL_PITCH_ROWS;
 const BASE_ROW_HEIGHT = 20; // pixels per pitch row at 1x vertical zoom
 export const VERTICAL_ZOOM_MIN = 0.4;
 export const VERTICAL_ZOOM_MAX = 4;
@@ -73,6 +72,7 @@ export default function Timeline({
   onPreviewTemplate = null,
   onGrowBars,
 }) {
+  const totalRows = TOTAL_PITCH_ROWS; // live: follows the tuning
   const previewRef = useRef({}); previewRef.current = { inst: previewInstrument, vol: previewVolume };
   const bodyRef = useRef(null);
   const headerRef = useRef(null);

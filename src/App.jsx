@@ -25,7 +25,7 @@ import { refingerNotes, refingerNotesOctave, countInPosition, bestPosition } fro
 import { detectBeats, fitTempo } from './utils/beatDetect';
 import { makeTempoMap } from './utils/tempoMap';
 import { getClips, getSyncPoints, makeWarp, clipEndBeat, clipBeatToTime, clipLenBeats, secPerBeat, splitClips, pasteClips, newClip, MIN_CLIP_SEC } from './utils/audioClips';
-import { getMidiNote, closestComboForPitch, getComboForPosition, midiToPitchRow, pitchRowCombos, TOTAL_PITCH_ROWS } from './utils/pitchMap';
+import { getMidiNote, closestComboForPitch, getComboForPosition, midiToPitchRow, pitchRowCombos, TOTAL_PITCH_ROWS, setTuning, getTuning } from './utils/pitchMap';
 import TemplatesPanel from './components/TemplatesPanel';
 import { defaultTemplates } from './utils/templateDefaults';
 import { placeTemplate, captureNotes, newTemplateId } from './utils/templateOps';
@@ -484,6 +484,7 @@ function App() {
     else document.documentElement.style.removeProperty('--project-name-w');
   }, [titleWidth]);
   const [flatNames, setFlatNames] = useState(() => getUseFlats());
+  const [tuning, setTuningState] = useState(() => getTuning());
   const [highlightPosition, setHighlightPosition] = useState(() => {
     try { return localStorage.getItem('guitar-roll-highlight-position') !== 'false'; } catch { return true; }
   });
@@ -703,7 +704,7 @@ function App() {
       return sessionScheme.colors[letter];
     }
     if (synesthesiaMap[letter]) return synesthesiaMap[letter];
-    return stringColors[stringIndex];
+    return stringColors[stringIndex] || '#ffffff';
   }, [stringColors, synesthesia, activeTrackScheme, sessionSchemes, sessionScheme]);
 
   const [accent, setAccent] = useState(loadAccent);
@@ -790,6 +791,9 @@ function App() {
     if (data.loop !== undefined) setLoop(data.loop);
     if (data.loopStart !== undefined) setLoopStart(data.loopStart);
     if (data.loopEnd !== undefined) setLoopEnd(data.loopEnd);
+    if (Array.isArray(data.tuning) && data.tuning.length >= 1 && data.tuning.length <= 12 && data.tuning.every(v => Number.isInteger(v))) {
+      setTuning(data.tuning); setTuningState(data.tuning.slice());
+    }
     if (data.stringColors !== undefined) setStringColors(data.stringColors);
     if (data.synesthesia !== undefined) setSynesthesia(data.synesthesia);
     if (data.subdivisions !== undefined) {
@@ -3962,6 +3966,28 @@ setPositionModeValue(null);
         onAssignSongToGroup={handleAssignSongToGroup}
       />
   );
+  // Change the tuning / number of strings. `shift` moves existing notes to other string numbers so they stay on the
+  // same physical string (adding a low string = +1; the high strings keep their numbers); notes left without a string
+  // are removed (after asking). Frets are kept, so the notes sound like they would if you retuned the instrument.
+  const changeTuning = (next, shift = 0) => {
+    const n = next.length;
+    const gone = (x) => { const s = x.stringIndex + shift; return s < 0 || s >= n; };
+    const remap = (list) => (list || []).filter(x => !gone(x)).map(x => ({ ...x, stringIndex: x.stringIndex + shift }));
+    const remapTrack = (t) => ({ ...t, notes: remap(t.notes), ...(t.phantom ? { phantom: remap(t.phantom) } : {}) });
+    let dropped = 0;
+    const count = (t) => { dropped += (t.notes || []).filter(gone).length + (t.phantom || []).filter(gone).length; };
+    tracksRef.current.forEach(count);
+    songs.forEach(sg => (sg.snapshot?.tracks || []).forEach(count));
+    if (dropped && !window.confirm(`${dropped} note${dropped === 1 ? ' is' : 's are'} on strings that will no longer exist and will be removed. Continue?`)) return false;
+    setTuning(next);
+    setTracksRaw(prev => { const out = prev.map(remapTrack); tracksRef.current = out; return out; });
+    setSongs(prev => prev.map(sg => (sg.snapshot?.tracks ? { ...sg, snapshot: { ...sg.snapshot, tracks: sg.snapshot.tracks.map(remapTrack) } } : sg)));
+    setStringColors(old => Array.from({ length: n }, (_, i) => old[i - shift] || '#ffffff'));
+    setSelectedNotes(new Set());
+    setTuningState(next.slice());
+    return true;
+  };
+
   const trackApi = {
     onSwitchTrack: switchTrack,
     onToggleMute: handleToggleMute,
@@ -4519,6 +4545,8 @@ setPositionModeValue(null);
           openScroll={openScroll}
           onOpenScrollChange={(v) => { setOpenScroll(v); try { localStorage.setItem('guitar-roll-open-scroll', String(v)); } catch { /* ignore */ } }}
           showFretNumbers={showFretNumbers}
+          tuning={tuning}
+          onTuningChange={changeTuning}
           flatNames={flatNames}
           onFlatNamesChange={(v) => { setUseFlats(v); setFlatNames(v); }}
           titleWidth={titleWidth}

@@ -1,4 +1,5 @@
 import { compressToEncodedURIComponent, decompressFromEncodedURIComponent } from 'lz-string';
+import { getTuning } from './pitchMap';
 import { NUM_BARS, SUBDIVISIONS, BPM } from './constants';
 import { loadCustomPresets } from './audio';
 
@@ -74,6 +75,7 @@ export function getSessionState(appState) {
     globalScheme: appState.sessionScheme || null,
     sessionSchemes: getSessionSchemes(appState),
     synthPresets: loadCustomPresets(),
+    tuning: getTuning(),
   };
 }
 

@@ -1,7 +1,17 @@
-import { NUM_STRINGS, NUM_FRETS } from './constants';
+import { NUM_STRINGS, NUM_FRETS, setNumStrings } from './constants';
 
 // Open string MIDI values: E2=40, A2=45, D3=50, G3=55, B3=59, E4=64
-const OPEN_STRING_MIDI = [40, 45, 50, 55, 59, 64];
+export const STANDARD_TUNING = [40, 45, 50, 55, 59, 64];
+// Mutated in place when the tuning changes, so every importer sees the current strings.
+export const OPEN_STRING_MIDI = (() => {
+  try {
+    const t = JSON.parse(localStorage.getItem('guitar-roll-tuning'));
+    if (Array.isArray(t) && t.length >= 1 && t.length <= 12 && t.every(v => Number.isInteger(v) && v >= 12 && v <= 96)) return t.slice();
+  } catch { /* ignore */ }
+  return STANDARD_TUNING.slice();
+})();
+setNumStrings(OPEN_STRING_MIDI.length);
+export const getTuning = () => OPEN_STRING_MIDI.slice();
 const TOTAL_FRETS = NUM_FRETS + 1; // 0..25
 
 const MAX_POSITION = Math.max(0, NUM_FRETS - 4);
@@ -19,18 +29,29 @@ export function midiToNoteName(midi) {
   return displayName(note + octave);
 }
 
-// Build sorted list of all unique MIDI notes producible
-const allMidi = new Set();
-for (let s = 0; s < NUM_STRINGS; s++) {
-  for (let f = 0; f < TOTAL_FRETS; f++) {
-    allMidi.add(getMidiNote(s, f));
-  }
-}
-export const PITCH_LIST = [...allMidi].sort((a, b) => a - b);
-export const TOTAL_PITCH_ROWS = PITCH_LIST.length;
-
+// Sorted list of all unique MIDI notes the strings can produce (rebuilt when the tuning changes)
+export let PITCH_LIST = [];
+export let TOTAL_PITCH_ROWS = 0;
 const midiToRowMap = new Map();
-PITCH_LIST.forEach((midi, i) => midiToRowMap.set(midi, i));
+function rebuildPitchList() {
+  const all = new Set();
+  for (let s = 0; s < OPEN_STRING_MIDI.length; s++) {
+    for (let f = 0; f < TOTAL_FRETS; f++) all.add(getMidiNote(s, f));
+  }
+  PITCH_LIST = [...all].sort((a, b) => a - b);
+  TOTAL_PITCH_ROWS = PITCH_LIST.length;
+  midiToRowMap.clear();
+  PITCH_LIST.forEach((midi, i) => midiToRowMap.set(midi, i));
+}
+rebuildPitchList();
+
+// Change the tuning (MIDI numbers, lowest string first); the number of strings follows its length.
+export function setTuning(next) {
+  OPEN_STRING_MIDI.splice(0, OPEN_STRING_MIDI.length, ...next);
+  setNumStrings(OPEN_STRING_MIDI.length);
+  rebuildPitchList();
+  try { localStorage.setItem('guitar-roll-tuning', JSON.stringify(OPEN_STRING_MIDI)); } catch { /* ignore */ }
+}
 
 export function midiToPitchRow(midi) {
   return midiToRowMap.get(midi) ?? -1;

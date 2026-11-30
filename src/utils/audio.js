@@ -1,14 +1,6 @@
+import { OPEN_STRING_MIDI } from './pitchMap';
 import { isUltrabox, playUltraboxNote, loadUltrabox, ULTRABOX_INSTRUMENTS, loadCustomUltrabox } from './ultrabox';
 
-// Guitar note frequencies for standard tuning (E2 A2 D3 G3 B3 E4)
-const STRING_OPEN_NOTES = [
-  { note: 'E2', freq: 82.41 },
-  { note: 'A2', freq: 110.0 },
-  { note: 'D3', freq: 146.83 },
-  { note: 'G3', freq: 196.0 },
-  { note: 'B3', freq: 246.94 },
-  { note: 'E4', freq: 329.63 },
-];
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
@@ -40,8 +32,7 @@ function getMasterOut() {
 }
 
 export function getNoteFrequency(stringIndex, fret) {
-  const openFreq = STRING_OPEN_NOTES[stringIndex].freq;
-  return openFreq * Math.pow(2, fret / 12);
+  return 440 * Math.pow(2, (OPEN_STRING_MIDI[stringIndex] + fret - 69) / 12);
 }
 
 import { displayName } from './noteNames';
@@ -49,13 +40,8 @@ import { displayName } from './noteNames';
 export function getNoteLabel(stringIndex, fret) { return displayName(getNoteName(stringIndex, fret)); }
 
 export function getNoteName(stringIndex, fret) {
-  const openNote = STRING_OPEN_NOTES[stringIndex].note;
-  const noteName = openNote.slice(0, -1);
-  const octave = parseInt(openNote.slice(-1));
-  const noteIndex = NOTE_NAMES.indexOf(noteName);
-  const newIndex = (noteIndex + fret) % 12;
-  const newOctave = octave + Math.floor((noteIndex + fret) / 12);
-  return NOTE_NAMES[newIndex] + newOctave;
+  const midi = OPEN_STRING_MIDI[stringIndex] + fret;
+  return NOTE_NAMES[((midi % 12) + 12) % 12] + (Math.floor(midi / 12) - 1);
 }
 
 // ===== Instrument definitions =====
