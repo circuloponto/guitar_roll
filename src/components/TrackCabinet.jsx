@@ -112,14 +112,15 @@ export default function TrackCabinet({
           <button className="cab-more" title="Track options" onClick={(e) => menuFromButton(e, 'track', track.id)}><MoreVertical size={15} /></button>
         </div>
         {open && (
-          <div className="cab-body" onClick={(e) => e.stopPropagation()}>
+          <div className="cab-body">
             <input
               type="range" className="track-slider cab-slider" min={0} max={100} value={Math.round(track.volume * 100)}
               onChange={(e) => onSetVolume(track.id, Number(e.target.value) / 100)} title="Volume"
+              onClick={(e) => e.stopPropagation()}
             />
             <NumField className="cab-num" value={Math.round(track.volume * 100)} min={0} max={100} onCommit={(n) => onSetVolume(track.id, n / 100)} />
             {optionsOpen.has(track.id) && (
-              <div className="cab-options">
+              <div className="cab-options" onClick={(e) => e.stopPropagation()}>
                 <TrackControls
                   track={track} isActive={isActive}
                   onToggleMute={onToggleMute} onToggleSolo={onToggleSolo} onSetVolume={onSetVolume}

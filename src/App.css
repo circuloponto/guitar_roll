@@ -3923,7 +3923,7 @@ html[data-piano-size='hidden'] .piano-key-label { display: none; }
 }
 .cab-card:hover { background: color-mix(in srgb, var(--cab-c) 20%, var(--raise)); }
 .cab-card.active { border-color: var(--accent-hi); box-shadow: 0 0 0 1px var(--accent-hi); }
-.cab-card.selected { box-shadow: 0 0 0 1px var(--accent); }
+.cab-card.selected { border-color: var(--accent-hi); box-shadow: 0 0 0 2px var(--accent); background: color-mix(in srgb, var(--accent) 22%, var(--raise)); }
 .cab-card.muted { opacity: 0.62; }
 .cab-card.drag-over { box-shadow: 0 -3px 0 0 var(--accent-hi); }
 .cab-row { display: flex; align-items: center; gap: 4px; padding: 6px 6px 6px 4px; min-height: 22px; }
