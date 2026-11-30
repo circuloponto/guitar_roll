@@ -1157,7 +1157,6 @@ input[type="number"] {
   border-left: 8px solid transparent;
   border-right: 8px solid transparent;
   border-top: 10px solid var(--danger);
-  border-left: 1px solid var(--hairline);
 }
 
 .timeline-body {
