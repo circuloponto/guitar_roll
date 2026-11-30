@@ -475,6 +475,13 @@ function App() {
   const [trackStyle, setTrackStyle] = useState(() => {
     try { return localStorage.getItem('guitar-roll-track-style') === 'cabinet' ? 'cabinet' : 'classic'; } catch { return 'classic'; }
   });
+  const [titleWidth, setTitleWidth] = useState(() => {
+    try { const v = Number(localStorage.getItem('guitar-roll-title-width')); return v >= 60 && v <= 600 ? v : null; } catch { return null; }
+  });
+  useEffect(() => {
+    if (titleWidth) document.documentElement.style.setProperty('--project-name-w', `${titleWidth}px`);
+    else document.documentElement.style.removeProperty('--project-name-w');
+  }, [titleWidth]);
   const [highlightPosition, setHighlightPosition] = useState(() => {
     try { return localStorage.getItem('guitar-roll-highlight-position') !== 'false'; } catch { return true; }
   });
@@ -4510,6 +4517,8 @@ setPositionModeValue(null);
           openScroll={openScroll}
           onOpenScrollChange={(v) => { setOpenScroll(v); try { localStorage.setItem('guitar-roll-open-scroll', String(v)); } catch { /* ignore */ } }}
           showFretNumbers={showFretNumbers}
+          titleWidth={titleWidth}
+          onTitleWidthChange={(v) => { setTitleWidth(v); try { if (v) localStorage.setItem('guitar-roll-title-width', String(v)); else localStorage.removeItem('guitar-roll-title-width'); } catch { /* ignore */ } }}
           trackStyle={trackStyle}
           onTrackStyleChange={(v) => { setTrackStyle(v); try { localStorage.setItem('guitar-roll-track-style', v); } catch { /* ignore */ } window.dispatchEvent(new CustomEvent('guitar-roll-fit-tracks', { detail: { push: true } })); }}
           highlightPosition={highlightPosition}
