@@ -3951,3 +3951,7 @@ html[data-piano-size='hidden'] .piano-key-label { display: none; }
 .cab-add { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; background: none; border: 1px dashed var(--line); color: var(--mute); border-radius: 6px; padding: 3px 10px; cursor: pointer; font-size: 11px; }
 .cab-add:hover { color: var(--fg); border-color: var(--accent); }
 .cab-name-input { flex: 1; min-width: 0; }
+.cab-selbar { display: flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 6px; background: var(--accent-soft); color: var(--fg); font-size: 12px; position: sticky; top: 0; z-index: 2; }
+.cab-selbar span { flex: 1; }
+.cab-selbar button { background: var(--off); border: none; color: var(--fg); border-radius: 4px; padding: 2px 10px; cursor: pointer; font-size: 12px; }
+.cab-selbar button:hover { background: var(--off-hi); }

@@ -37,8 +37,11 @@ export default function TrackCabinet({
   const askDelete = (t) => { if ((t.notes && t.notes.length > 0) || t.audioFileName) setConfirmDelete(t); else onDeleteTrack(t.id); };
   const startRename = (t) => { setEditingId(t.id); setEditName(t.name); };
   const commitRename = () => { if (editingId && editName.trim()) onRenameTrack(editingId, editName.trim()); setEditingId(null); };
+  const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || '');
   const openTrackMenu = (e, track) => {
     e.preventDefault(); e.stopPropagation();
+    // On a Mac, Ctrl+click is a right-click: here it multi-selects instead (like Cmd+click)
+    if (isMac && e.ctrlKey && e.button === 0) { onSelectTrack(track.id, 'toggle'); return; }
     if (!selectedTrackIds.has(track.id)) onSelectTrack(track.id, 'single');
     setCtxMenu({ kind: 'track', id: track.id, x: e.clientX, y: e.clientY });
   };
@@ -169,6 +172,14 @@ export default function TrackCabinet({
 
   return (
     <div className="cab-panel">
+      {selectedTrackIds.size > 1 && (
+        <div className="cab-selbar">
+          <span>{selectedTrackIds.size} tracks selected</span>
+          <button onClick={() => onGroupTracks()} title="Put the selected tracks in one group (Ctrl+G)">Group</button>
+          {tracks.some(t => selectedTrackIds.has(t.id) && t.groupId) && <button onClick={() => onUngroupTracks()} title="Take the selected tracks out of their group (Ctrl+Shift+G)">Ungroup</button>}
+          <button onClick={() => onSelectTrack(activeTrackId, 'single')} title="Clear the selection">Clear</button>
+        </div>
+      )}
       <div className="cab-list">{out}</div>
       <button className="cab-add" onClick={onAddTrack} title="Add track"><Plus size={14} /> Add track</button>
 
