@@ -1876,7 +1876,6 @@ export default function Timeline({
         <div className="timeline-grid" style={{ width: gridWidth, height: gridTotalHeight }}>
           {/* Loop region highlight in grid */}
           {!loop && (loopStart > 0 || loopEnd < totalCols) && <>
-            <div className="loop-region-grid inactive" style={{ left: loopLeftPx, width: loopWidthPx }} />
             <div className="loop-boundary inactive" style={{ left: loopLeftPx }} />
             <div className="loop-boundary inactive" style={{ left: loopLeftPx + loopWidthPx }} />
           </>}
