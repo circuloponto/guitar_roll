@@ -1,5 +1,6 @@
 import { startTicker } from './utils/ticker';
 import NumField from './components/NumField';
+import { getUseFlats, setUseFlats } from './utils/noteNames';
 import { MarqueeInput } from './components/Marquee';
 import { useState, useCallback, useRef, useEffect, useMemo, Fragment } from 'react';
 import Fretboard from './components/Fretboard';
@@ -482,6 +483,7 @@ function App() {
     if (titleWidth) document.documentElement.style.setProperty('--project-name-w', `${titleWidth}px`);
     else document.documentElement.style.removeProperty('--project-name-w');
   }, [titleWidth]);
+  const [flatNames, setFlatNames] = useState(() => getUseFlats());
   const [highlightPosition, setHighlightPosition] = useState(() => {
     try { return localStorage.getItem('guitar-roll-highlight-position') !== 'false'; } catch { return true; }
   });
@@ -4517,6 +4519,8 @@ setPositionModeValue(null);
           openScroll={openScroll}
           onOpenScrollChange={(v) => { setOpenScroll(v); try { localStorage.setItem('guitar-roll-open-scroll', String(v)); } catch { /* ignore */ } }}
           showFretNumbers={showFretNumbers}
+          flatNames={flatNames}
+          onFlatNamesChange={(v) => { setUseFlats(v); setFlatNames(v); }}
           titleWidth={titleWidth}
           onTitleWidthChange={(v) => { setTitleWidth(v); try { if (v) localStorage.setItem('guitar-roll-title-width', String(v)); else localStorage.removeItem('guitar-roll-title-width'); } catch { /* ignore */ } }}
           trackStyle={trackStyle}

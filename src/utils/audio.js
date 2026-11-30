@@ -44,6 +44,10 @@ export function getNoteFrequency(stringIndex, fret) {
   return openFreq * Math.pow(2, fret / 12);
 }
 
+import { displayName } from './noteNames';
+// The name to SHOW (sharp or flat, as chosen in Settings); getNoteName stays sharp for lookups.
+export function getNoteLabel(stringIndex, fret) { return displayName(getNoteName(stringIndex, fret)); }
+
 export function getNoteName(stringIndex, fret) {
   const openNote = STRING_OPEN_NOTES[stringIndex].note;
   const noteName = openNote.slice(0, -1);

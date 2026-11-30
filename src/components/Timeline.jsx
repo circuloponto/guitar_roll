@@ -4,7 +4,7 @@ import {
   NUM_STRINGS, NUM_FRETS, NUM_BARS, SUBDIVISIONS,
   CELL_WIDTH
 } from '../utils/constants';
-import { getNoteName, playNote, getAudioContext, getMasterOut } from '../utils/audio';
+import { getNoteLabel, playNote, getAudioContext, getMasterOut } from '../utils/audio';
 import {
   TOTAL_PITCH_ROWS, PITCH_LIST, noteToPitchRow, pitchRowToMidi, midiToPitchRow,
   midiToNoteName, getMidiNote, closestComboForPitch, pitchRowCombos, getComboForPosition
@@ -2241,7 +2241,7 @@ export default function Timeline({
                   pointerEvents: 'none',
                 }}
               >
-                {getNoteName(note.stringIndex, note.fret)}
+                {getNoteLabel(note.stringIndex, note.fret)}
               </div>
             );
           })}
@@ -2304,13 +2304,13 @@ export default function Timeline({
                   opacity: isGhost ? 0.6 : (0.3 + vel * 0.7),
                   boxShadow: isPlaying ? `0 0 12px 4px ${color}, inset 0 0 6px rgba(255,255,255,0.3)` : undefined,
                 }}
-                title={`${isGhost ? '(ghost) ' : ''}${getNoteName(note.stringIndex, note.fret)} (${duration}) vel:${Math.round(vel * 100)}%${hasBend ? ` bend:${note.bend}` : ''}${hasSlide ? ` slide→${note.slideTo}` : ''}`}
+                title={`${isGhost ? '(ghost) ' : ''}${getNoteLabel(note.stringIndex, note.fret)} (${duration}) vel:${Math.round(vel * 100)}%${hasBend ? ` bend:${note.bend}` : ''}${hasSlide ? ` slide→${note.slideTo}` : ''}`}
                 onClick={(e) => handleNoteClick(e, i)}
                 onContextMenu={(e) => handleNoteContextMenu(e, i)}
                 onMouseEnter={() => hoverPreviewNotes && playNote(note.stringIndex, note.fret, 0.15, hoverVolume, previewRef.current.inst, previewRef.current.vol)}
                 onMouseDown={(e) => handleNoteDragStart(e, i)}
               >
-                {isGhost ? 'x' : getNoteName(note.stringIndex, note.fret)}
+                {isGhost ? 'x' : getNoteLabel(note.stringIndex, note.fret)}
                 {hasBend && <span className="note-bend-indicator">↑{note.bend}</span>}
                 {hasSlide && <span className="note-slide-indicator">↗</span>}
                 <div

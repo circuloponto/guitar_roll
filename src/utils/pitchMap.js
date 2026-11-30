@@ -6,6 +6,7 @@ const TOTAL_FRETS = NUM_FRETS + 1; // 0..25
 
 const MAX_POSITION = Math.max(0, NUM_FRETS - 4);
 
+import { displayName } from './noteNames';
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
 export function getMidiNote(stringIndex, fret) {
@@ -15,7 +16,7 @@ export function getMidiNote(stringIndex, fret) {
 export function midiToNoteName(midi) {
   const note = NOTE_NAMES[midi % 12];
   const octave = Math.floor(midi / 12) - 1;
-  return note + octave;
+  return displayName(note + octave);
 }
 
 // Build sorted list of all unique MIDI notes producible

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { displayName } from '../utils/noteNames';
 import { createPortal } from 'react-dom';
 import { FolderPlus, Search, X, ClipboardPaste, Upload, Download, BookmarkPlus } from 'lucide-react';
 import TemplateTree from './TemplateTree';
@@ -96,7 +97,7 @@ export default function TemplatesPanel({ templates, setTemplates, scaleId, setSc
           {SCALE_LIST.map((s) => <option key={s.id} value={s.id}>Scale {s.id}</option>)}
         </select>
         <select className="tpl-select tpl-root" value={root} onChange={(e) => setRoot(Number(e.target.value))} title="Root note">
-          {ROOT_NAMES.map((n, i) => <option key={n} value={i}>{n}</option>)}
+          {ROOT_NAMES.map((n, i) => <option key={n} value={i}>{displayName(n)}</option>)}
         </select>
       </div>
       <div className="tpl-toolbar">

@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { getNoteName } from '../utils/audio';
+import { getNoteLabel } from '../utils/audio';
 import { groupNotesIntoChords, findBestVoicings } from '../utils/voiceLeading';
 
 export default function VoiceLeadingModal({ notes, selectedNotes, onPreview, onApply, onClose }) {
@@ -131,7 +131,7 @@ export default function VoiceLeadingModal({ notes, selectedNotes, onPreview, onA
                     <div key={ni} className="vl-note">
                       <span className="vl-string">S{n.stringIndex + 1}</span>
                       <span className="vl-fret">f{n.fret}</span>
-                      <span className="vl-name">{getNoteName(n.stringIndex, n.fret)}</span>
+                      <span className="vl-name">{getNoteLabel(n.stringIndex, n.fret)}</span>
                     </div>
                   ))}
                 </div>
@@ -152,7 +152,7 @@ export default function VoiceLeadingModal({ notes, selectedNotes, onPreview, onA
                       <div key={vi} className="vl-note">
                         <span className="vl-string">S{v.stringIndex + 1}</span>
                         <span className="vl-fret">f{v.fret}</span>
-                        <span className="vl-name">{getNoteName(v.stringIndex, v.fret)}</span>
+                        <span className="vl-name">{getNoteLabel(v.stringIndex, v.fret)}</span>
                       </div>
                     ))}
                   </div>

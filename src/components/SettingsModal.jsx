@@ -135,7 +135,7 @@ function MetronomeVolume() {
   );
 }
 
-export default function SettingsModal({ appState, onApplyState, onClose, onHotkeysChange, hoverPreview, onHoverPreviewChange, tupletLines, onTupletLinesChange, autoScroll, onAutoScrollChange, hoverPill, onHoverPillChange, autoSave, onAutoSaveChange, showTimelineVerticalZoomButtons, onShowTimelineVerticalZoomButtonsChange, fretboardAutoForward, onFretboardAutoForwardChange, fretboardAutoForwardExcludeAdjacent, onFretboardAutoForwardExcludeAdjacentChange, swungDisplay, onSwungDisplayChange, resetMultOnSubdiv, onResetMultOnSubdivChange, rhythmAltersSelected, onRhythmAltersSelectedChange, selectingSchemeClosesMenu, onSelectingSchemeClosesMenuChange, accent, onAccentChange, onRestoreAutosave, showSelectedOnFretboard, onShowSelectedOnFretboardChange, noteFade, onNoteFadeChange, toolbarCfg, onToolbarChange, onToolbarReset, txSettings, onTxSettingsChange, learned, onForgetLearning, onRetrain, showFretNumbers, onShowFretNumbersChange, highlightPosition, onHighlightPositionChange, trackStyle, onTrackStyleChange, titleWidth, onTitleWidthChange, openDots, onOpenDotsChange, openScroll, onOpenScrollChange, initialTab }) {
+export default function SettingsModal({ appState, onApplyState, onClose, onHotkeysChange, hoverPreview, onHoverPreviewChange, tupletLines, onTupletLinesChange, autoScroll, onAutoScrollChange, hoverPill, onHoverPillChange, autoSave, onAutoSaveChange, showTimelineVerticalZoomButtons, onShowTimelineVerticalZoomButtonsChange, fretboardAutoForward, onFretboardAutoForwardChange, fretboardAutoForwardExcludeAdjacent, onFretboardAutoForwardExcludeAdjacentChange, swungDisplay, onSwungDisplayChange, resetMultOnSubdiv, onResetMultOnSubdivChange, rhythmAltersSelected, onRhythmAltersSelectedChange, selectingSchemeClosesMenu, onSelectingSchemeClosesMenuChange, accent, onAccentChange, onRestoreAutosave, showSelectedOnFretboard, onShowSelectedOnFretboardChange, noteFade, onNoteFadeChange, toolbarCfg, onToolbarChange, onToolbarReset, txSettings, onTxSettingsChange, learned, onForgetLearning, onRetrain, showFretNumbers, onShowFretNumbersChange, highlightPosition, onHighlightPositionChange, trackStyle, onTrackStyleChange, flatNames, onFlatNamesChange, titleWidth, onTitleWidthChange, openDots, onOpenDotsChange, openScroll, onOpenScrollChange, initialTab }) {
   // ---- saved layouts: presets listed here, a default, and export / import ----
   const [pianoSize, setPianoSizeState] = useState(loadPianoSize);
   const [playheadMode, setPlayheadModeState] = useState(loadPlayheadMode);
@@ -734,6 +734,16 @@ export default function SettingsModal({ appState, onApplyState, onClose, onHotke
   if (activeTab === 'look') {
     pane = colorsView === 'edit' && editingScheme ? renderEditView() : (
       <>
+          <div className="settings-section">
+            <h3>Note Names</h3>
+            <p className="settings-desc">Show black-key notes as sharps (C#, D#, F#...) or flats (Db, Eb, Gb...) on the fretboard, the piano roll, the timeline notes and the template roots.</p>
+            <div className="settings-row">
+              <select className="duration-select" value={flatNames ? 'flats' : 'sharps'} onChange={(e) => onFlatNamesChange(e.target.value === 'flats')}>
+                <option value="sharps">Sharps (C#, D#, F#, G#, A#)</option>
+                <option value="flats">Flats (Db, Eb, Gb, Ab, Bb)</option>
+              </select>
+            </div>
+          </div>
           <div className="settings-section">
             <h3>Track List</h3>
             <p className="settings-desc">How the Tracks window looks. Cabinet is a minimal stack of coloured cards (title, speaker, volume); everything else is in the right-click menu. Both keep your tracks and groups as they are.</p>

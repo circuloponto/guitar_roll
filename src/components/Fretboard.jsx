@@ -1,7 +1,7 @@
 import { getMidiNote, getComboForPosition } from '../utils/pitchMap';
 import { useRef, useState, useCallback, useEffect, useLayoutEffect } from 'react';
 import { NUM_STRINGS, NUM_FRETS, FRET_DOTS, DOUBLE_DOTS, CELL_WIDTH, SUBDIVISIONS } from '../utils/constants';
-import { playNote, getNoteName } from '../utils/audio';
+import { playNote, getNoteLabel } from '../utils/audio';
 import { matchesHotkey, formatHotkey } from '../utils/hotkeys';
 import { createAutoPan } from '../utils/autoPan';
 import { beatToX as beatToXUtil } from '../utils/barLayout';
@@ -641,7 +641,7 @@ export default function Fretboard({ onNoteClick, onAdjacentClick, onMoveNote, on
     return () => document.removeEventListener('wheel', handleWheel);
   }, [setFretboardZoom]);
 
-  const noteName = hover ? getNoteName(hover.stringIndex, hover.fret) : null;
+  const noteName = hover ? getNoteLabel(hover.stringIndex, hover.fret) : null;
 
   return (
     <div className="fretboard-container">
