@@ -6,10 +6,17 @@ export default function NumField({ value, onCommit, min = 0, max = 100, step = 1
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState('');
   const ref = useRef(null);
+  const selectOnUp = useRef(true); // the first mouse-up after opening must not drop the selection
   const decimals = (String(step).split('.')[1] || '').length;
   const shown = Number.isFinite(value) ? (decimals ? Number(value).toFixed(decimals) : String(Math.round(value))) : '';
 
-  useEffect(() => { if (editing) { ref.current?.focus(); ref.current?.select(); } }, [editing]);
+  useEffect(() => {
+    if (!editing) return undefined;
+    const el = ref.current;
+    el?.focus(); el?.select();
+    const t = setTimeout(() => { el?.focus(); el?.select(); }, 30); // again after the browser has settled the click
+    return () => clearTimeout(t);
+  }, [editing]);
 
   const commit = () => {
     setEditing(false);
@@ -27,6 +34,8 @@ export default function NumField({ value, onCommit, min = 0, max = 100, step = 1
         style={{ ...style, width: Math.max(34, (String(max).length + decimals + 2) * 8), minWidth: 0 }}
         onChange={(e) => setText(e.target.value)}
         onBlur={commit}
+        onFocus={(e) => e.target.select()}
+        onMouseUp={(e) => { if (selectOnUp.current) { e.preventDefault(); selectOnUp.current = false; } }}
         onClick={(e) => e.stopPropagation()}
         onMouseDown={(e) => e.stopPropagation()}
         onKeyDown={(e) => {
@@ -41,7 +50,7 @@ export default function NumField({ value, onCommit, min = 0, max = 100, step = 1
     <span
       className={`num-field ${className}`} style={style} role="button" tabIndex={disabled ? -1 : 0}
       title={title || 'Click to type an exact value'}
-      onClick={(e) => { e.stopPropagation(); e.preventDefault(); if (!disabled) { setText(shown); setEditing(true); } }}
+      onClick={(e) => { e.stopPropagation(); e.preventDefault(); if (!disabled) { selectOnUp.current = true; setText(shown); setEditing(true); } }}
       onKeyDown={(e) => { if (!disabled && (e.key === 'Enter')) { e.stopPropagation(); setText(shown); setEditing(true); } }}
     >{shown}{suffix}</span>
   );
