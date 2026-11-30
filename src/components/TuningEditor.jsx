@@ -20,6 +20,25 @@ export const TUNING_PRESETS = [
   { id: 'bass5', label: 'Bass, 5 strings (B E A D G)', tuning: [23, 28, 33, 38, 43] },
 ];
 
+// Compact read-only summary: note letters on top, a small 4-fret picture, "( N strings )" below.
+export function MiniFretboard({ tuning }) {
+  const n = tuning.length;
+  const W = 200, H = 70, padX = 14, top = 6;
+  const gx = (i) => (n === 1 ? W / 2 : padX + (i * (W - padX * 2)) / (n - 1));
+  return (
+    <div className="mini-fb">
+      <div className="mini-fb-names">{tuning.map(m => displayName(nameOf(m))).join(' ')}</div>
+      <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${n} strings`}>
+        <rect x={padX - 8} y={top} width={W - padX * 2 + 16} height={H - top - 4} rx="3" fill="var(--ink)" stroke="var(--hairline)" />
+        <rect x={padX - 8} y={top - 2} width={W - padX * 2 + 16} height="4" rx="2" fill="#d4c9a8" />
+        {[1, 2, 3, 4].map(f => <line key={f} x1={padX - 8} x2={W - padX + 8} y1={top + ((H - top - 4) * f) / 4} y2={top + ((H - top - 4) * f) / 4} stroke="#555" />)}
+        {tuning.map((m, i) => <line key={i} x1={gx(i)} x2={gx(i)} y1={top} y2={H - 4} stroke="#ddd" strokeWidth={Math.max(1, 2.8 - (i * 1.8) / Math.max(1, n - 1))} />)}
+      </svg>
+      <div className="mini-fb-count">( {n} string{n === 1 ? '' : 's'} )</div>
+    </div>
+  );
+}
+
 const same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
 
 // A small fretboard picture (4 frets) showing the strings and their tuning, with controls to change both.

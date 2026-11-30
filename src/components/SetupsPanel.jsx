@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import TuningEditor from './TuningEditor';
+import { createPortal } from 'react-dom';
+import TuningEditor, { MiniFretboard } from './TuningEditor';
 import NumField from './NumField';
 import { displayName } from '../utils/noteNames';
 import { defaultDots } from '../utils/pitchMap';
@@ -47,70 +48,57 @@ function ShapeEditor({ frets, dots, doubles, onChange }) {
   );
 }
 
-// Set-ups: the fretboard you are using right now (edited live), and a list of saved set-ups to switch between.
+// Set-ups: a simple summary of the fretboard in use, a drop-down to switch, and a pop-up to add or edit a set-up.
 export default function SetupsPanel({ tuning, shape, onSetupChange }) {
   const [version, setVersion] = useState(0);
   const [draft, setDraft] = useState(null); // { id?, name, tuning, frets, dots, doubles }
   void version;
   const setups = listSetups();
   const current = { tuning, frets: shape.frets, dots: shape.dots, doubles: shape.doubles };
+  const match = setups.find(s => sameSetup(s, current));
   const use = (s) => onSetupChange({ tuning: s.tuning.slice(), frets: s.frets, dots: s.dots.slice(), doubles: s.doubles.slice() }, s.tuning.length - tuning.length);
-  const summary = (s) => `${s.tuning.length} strings · ${letters(s.tuning)} · ${s.frets} frets`;
+  const label = (s) => `${s.name} (${letters(s.tuning)})`;
+  const copyOf = (s, withId) => ({ ...(withId && s.id && !s.builtin ? { id: s.id } : {}), name: s.name || '', tuning: s.tuning.slice(), frets: s.frets, dots: s.dots.slice(), doubles: s.doubles.slice() });
 
   const startNew = () => { const d = defaultDots(24); setDraft({ name: '', tuning: [40, 45, 50, 55, 59, 64], frets: 24, dots: d.dots, doubles: d.doubles }); };
-  const startEdit = (s) => setDraft({ id: s.id, name: s.name, tuning: s.tuning.slice(), frets: s.frets, dots: s.dots.slice(), doubles: s.doubles.slice() });
-  const saveDraft = (andUse) => {
-    const entry = saveSetup(draft);
-    setVersion(v => v + 1); setDraft(null);
-    if (andUse) use(entry);
+  const startEdit = () => setDraft(copyOf({ ...current, name: match ? match.name : '', id: match?.id, builtin: match?.builtin }, true));
+  const saveDraft = () => { const entry = saveSetup(draft); setVersion(v => v + 1); setDraft(null); use(entry); };
+  const remove = () => {
+    if (!draft.id || !window.confirm(`Delete the set-up "${draft.name}"?`)) return;
+    deleteSetup(draft.id); setVersion(v => v + 1); setDraft(null);
   };
 
   return (
     <div className="setups">
-      <div className="setups-current">
-        <div className="setups-title">Current set-up <span className="setups-sub">(changes apply straight away)</span></div>
-        <TuningEditor tuning={tuning} onChange={(t, shift) => onSetupChange({ tuning: t }, shift)} />
-        <ShapeEditor frets={shape.frets} dots={shape.dots} doubles={shape.doubles} onChange={(frets, dots, doubles) => onSetupChange({ frets, dots, doubles }, 0)} />
+      <div className="setup-summary">
+        <div className="setup-summary-name">{match ? match.name : 'Custom set-up'}</div>
+        <MiniFretboard tuning={tuning} />
+        <div className="setup-summary-meta">{shape.frets} frets</div>
       </div>
 
-      <div className="setups-list-wrap">
-        <div className="setups-title">My set-ups</div>
-        <div className="setups-list">
-          {setups.map(s => {
-            const inUse = sameSetup(s, current);
-            return (
-              <div key={s.id} className={`setup-row${inUse ? ' in-use' : ''}`}>
-                <div className="setup-info">
-                  <div className="setup-name">{s.name}{inUse && <span className="setup-badge">In use</span>}</div>
-                  <div className="setup-sum">{summary(s)}</div>
-                </div>
-                <button className="settings-btn" disabled={inUse} onClick={() => use(s)} title="Use this set-up now">Use</button>
-                {!s.builtin && <button className="settings-btn" onClick={() => startEdit(s)}>Edit</button>}
-                {!s.builtin && <button className="settings-btn" onClick={() => { if (window.confirm(`Delete the set-up "${s.name}"?`)) { deleteSetup(s.id); setVersion(v => v + 1); } }}>Delete</button>}
-              </div>
-            );
-          })}
-        </div>
-        {!draft && (
-          <div className="tuning-btns" style={{ marginTop: 8 }}>
-            <button className="settings-btn" onClick={startNew}>+ New set-up</button>
-            <button className="settings-btn" onClick={() => setDraft({ name: '', ...current, tuning: tuning.slice(), dots: shape.dots.slice(), doubles: shape.doubles.slice() })} title="Keep the fretboard you have now as a set-up">Save current as set-up</button>
-          </div>
-        )}
-        {draft && (
-          <div className="setup-draft">
-            <div className="setups-title">{draft.id ? 'Edit set-up' : 'New set-up'}</div>
-            <input className="settings-input" placeholder="Name, e.g. Drop D baritone" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} spellCheck={false} />
+      <div className="setup-choose">
+        <select className="duration-select" value={match ? match.id : 'custom'} onChange={(e) => { const s = setups.find(x => x.id === e.target.value); if (s) use(s); }} aria-label="Choose set-up">
+          {!match && <option value="custom">Custom set-up ({letters(tuning)})</option>}
+          {setups.map(s => <option key={s.id} value={s.id}>{label(s)}</option>)}
+        </select>
+        <button className="settings-btn" onClick={startEdit} title="Change the tuning, strings, frets and inlay dots">Edit</button>
+        <button className="settings-btn" onClick={startNew}>+ Add set-up</button>
+      </div>
+
+      {draft && createPortal(
+        <div className="setup-overlay" onClick={(e) => e.stopPropagation()} onMouseDown={(e) => { if (e.target === e.currentTarget) setDraft(null); }}>
+          <div className="setup-dialog" role="dialog" aria-label={draft.id ? 'Edit set-up' : 'New set-up'}>
+            <div className="setups-title" style={{ fontSize: 14 }}>{draft.id ? 'Edit set-up' : 'New set-up'}</div>
+            <input className="settings-input" placeholder="Name, e.g. My 7 string" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} spellCheck={false} autoFocus />
             <TuningEditor tuning={draft.tuning} onChange={(t) => setDraft({ ...draft, tuning: t })} />
             <ShapeEditor frets={draft.frets} dots={draft.dots} doubles={draft.doubles} onChange={(frets, dots, doubles) => setDraft({ ...draft, frets, dots, doubles })} />
-            <div className="tuning-btns" style={{ marginTop: 8 }}>
-              <button className="settings-btn" onClick={() => saveDraft(false)}>Save set-up</button>
-              <button className="settings-btn" onClick={() => saveDraft(true)} title="Save it and switch the fretboard to it now">Save &amp; use</button>
+            <div className="tuning-btns setup-dialog-btns">
+              <button className="settings-btn setup-primary" onClick={saveDraft} title="Save this set-up and use it now">Save &amp; use</button>
               <button className="settings-btn" onClick={() => setDraft(null)}>Cancel</button>
+              {draft.id && <button className="settings-btn" style={{ marginLeft: 'auto' }} onClick={remove}>Delete</button>}
             </div>
           </div>
-        )}
-      </div>
+        </div>, document.body)}
     </div>
   );
 }
