@@ -645,11 +645,12 @@ export default function Fretboard({ onNoteClick, onAdjacentClick, onMoveNote, on
   return (
     <div className="fretboard-container">
       <div className="fretboard-note-box">
-        {durationMode ? <span style={{ color: 'var(--accent-hi)' }}>Duration Mode ({hotkeys ? formatHotkey(hotkeys.durationMode) : 'L'})</span>
+        {positionMode ? <span style={{ color: 'var(--accent-hi)' }}>Select position{positionModeValue == null ? ' (type a number)' : ''}</span>
+          : durationMode ? <span style={{ color: 'var(--accent-hi)' }}>Duration Mode ({hotkeys ? formatHotkey(hotkeys.durationMode) : 'L'})</span>
           : moveMode ? <span style={{ color: 'var(--amber)' }}>Move Mode ({hotkeys ? formatHotkey(hotkeys.moveMode) : 'M'})</span>
           : adjacentMode ? <span style={{ color: '#2ecc71' }}>Adjacent Mode ({hotkeys ? formatHotkey(hotkeys.adjacentMode) : 'A'})</span>
           : noteName || '\u00A0'}
-                  <span className="fretboard-roman-badge" title="Position (roman)"><small>POS:</small> {['O','I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII','XIII','XIV','XV','XVI','XVII','XVIII','XIX','XX','XXI','XXII','XXIII','XXIV'][Math.min(positionMode && positionModeValue != null ? positionModeValue : position, 24)]}</span>
+                  <span className="fretboard-roman-badge" title="Position (roman)"><small>POS:</small> {positionMode ? (positionModeValue != null ? positionModeValue : position) : ['O','I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII','XIII','XIV','XV','XVI','XVII','XVIII','XIX','XX','XXI','XXII','XXIII','XXIV'][Math.min(position, 24)]}</span>
       </div>
       <div
         className="fretboard-scroll"
@@ -714,7 +715,7 @@ export default function Fretboard({ onNoteClick, onAdjacentClick, onMoveNote, on
           color: 'var(--soft)',
         }}>
           <span />
-          <span style={{ color: 'var(--accent-hi)', fontSize: 11 }}>{positionMode ? 'Select position' : ''}</span>
+          <span />
           <span />
         </div>
 
