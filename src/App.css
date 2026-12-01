@@ -483,7 +483,7 @@ input[type="number"] {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 120px;
+  max-width: var(--tw-track, 120px);
 }
 
 .track-row-inst {
@@ -3649,7 +3649,7 @@ body.altspace-held .timeline-container * { cursor: grab !important; }
 /* sync editor */
 .sync-editor { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; position: relative; }
 .sync-bar { display: flex; align-items: center; gap: 8px; flex-shrink: 0; font-size: 12px; }
-.sync-title { color: var(--fg); font-weight: 500; }
+.sync-title { color: var(--fg); font-weight: 500; max-width: var(--tw-sync, none); }
 .sync-info { color: var(--mute); }
 .sync-canvas-wrap { flex: 1; min-height: 60px; position: relative; border: 1px solid var(--hairline); border-radius: 6px; overflow: hidden; background: var(--ink); }
 .sync-canvas-wrap canvas { position: absolute; inset: 0; display: block; }
@@ -3675,7 +3675,7 @@ body.altspace-held .timeline-container * { cursor: grab !important; }
 .arr-gcount { color: var(--mute); font-family: var(--mono); font-size: 10px; }
 .arr-caret { background: none; border: none; color: var(--soft); cursor: pointer; padding: 0 2px; }
 .arr-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c); flex-shrink: 0; }
-.arr-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--fg); }
+.arr-name { flex: 1; max-width: var(--tw-arr, none); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--fg); }
 .arr-btn { background: var(--off); color: var(--soft); border: none; border-radius: 4px; width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 600; cursor: pointer; flex-shrink: 0; padding: 0; }
 .arr-btn:hover { color: var(--fg); }
 .arr-btn.on-red { background: var(--danger); color: #fff; }
@@ -3930,7 +3930,7 @@ html[data-piano-size='hidden'] .piano-key-label { display: none; }
 .cab-card.muted { opacity: 0.62; }
 .cab-card.drag-over { box-shadow: 0 -3px 0 0 var(--accent-hi); }
 .cab-row { display: flex; align-items: center; gap: 4px; padding: 6px 6px 6px 4px; min-height: 22px; }
-.cab-title { flex: 1; min-width: 0; font-size: 13px; font-weight: 600; color: var(--fg); }
+.cab-title { flex: 1; max-width: var(--tw-cab, none); min-width: 0; font-size: 13px; font-weight: 600; color: var(--fg); }
 .cab-group-title { font-weight: 700; }
 .cab-count { font-size: 11px; color: var(--soft); padding: 0 6px; }
 .cab-solo { font-size: 10px; font-weight: 700; background: var(--amber); color: #111; border-radius: 3px; padding: 0 4px; }
@@ -3960,7 +3960,7 @@ html[data-piano-size='hidden'] .piano-key-label { display: none; }
 .cab-selbar button:hover { background: var(--off-hi); }
 
 /* session title width (Settings > Toolbar) */
-.project-name { width: var(--project-name-w, 150px); }
+.project-name { width: var(--tw-project, 150px); max-width: 100%; }
 
 /* Tuning editor (Settings > Fretboard) */
 .tuning-editor { display: flex; gap: 18px; flex-wrap: wrap; align-items: flex-start; }
@@ -4011,6 +4011,6 @@ html[data-piano-size='hidden'] .piano-key-label { display: none; }
 
 /* Imported audio file name in the classic track list: shrinks with the panel and scrolls when it does not fit */
 .track-audio-group { min-width: 0; flex: 0 1 auto; }
-.track-audio-name { color: var(--accent-hi); flex: 0 1 auto; min-width: 40px; max-width: 220px; overflow: hidden; white-space: nowrap; }
+.track-audio-name { color: var(--accent-hi); flex: 0 1 auto; min-width: 40px; max-width: var(--tw-audio, 220px); overflow: hidden; white-space: nowrap; }
 
-.track-tab-name { max-width: 150px; min-width: 24px; }
+.track-tab-name { max-width: var(--tw-tab, 90px); min-width: 24px; }

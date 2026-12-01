@@ -1,5 +1,6 @@
 import { DEFAULT_ACCENT } from '../utils/accent';
 import NumField from './NumField';
+import { TITLE_WIDTH_ITEMS, loadTitleWidths, saveTitleWidths } from '../utils/titleWidths';
 import SetupsPanel from './SetupsPanel';
 import { getClickVolume, setClickVolume, playClickAtTime, getAudioContext } from '../utils/audio';
 import { useState, useEffect } from 'react';
@@ -133,6 +134,23 @@ function MetronomeVolume() {
       <NumField style={{ fontSize: 12, color: 'var(--mute)', minWidth: 40 }} value={v} suffix="%" min={0} max={150} onCommit={apply} />
       <button className="settings-btn" onClick={() => apply(100)} disabled={v === 100}>Reset</button>
     </div>
+  );
+}
+
+function TitleWidths() {
+  const [w, setW] = useState(loadTitleWidths);
+  const set = (id, n) => { const next = { ...w, [id]: n }; setW(next); saveTitleWidths(next); };
+  const reset = () => { const next = {}; TITLE_WIDTH_ITEMS.forEach(i => { next[i.id] = i.def; }); setW(next); saveTitleWidths(next); };
+  return (
+    <>
+      {TITLE_WIDTH_ITEMS.map(i => (
+        <div key={i.id} className="settings-row" style={{ justifyContent: 'space-between' }}>
+          <span style={{ fontSize: 13, color: 'var(--soft)' }}>{i.label}</span>
+          <NumField value={w[i.id]} min={0} max={1000} step={5} suffix=" px" onCommit={(n) => set(i.id, n)} style={{ minWidth: 56, fontSize: 12 }} />
+        </div>
+      ))}
+      <div className="settings-row"><button className="settings-btn" onClick={reset}>Reset to defaults</button></div>
+    </>
   );
 }
 
@@ -754,6 +772,11 @@ export default function SettingsModal({ appState, onApplyState, onClose, onHotke
                 <option value="cabinet">Cabinet (minimal cards)</option>
               </select>
             </div>
+          </div>
+          <div className="settings-section">
+            <h3>Title Widths</h3>
+            <p className="settings-desc">The longest a title may be, in pixels, in each place. A longer title scrolls as ticker tape. 0 means no limit (the title fills the space it has).</p>
+            <TitleWidths />
           </div>
           <div className="settings-section">
             <h3>Accent Color</h3>
