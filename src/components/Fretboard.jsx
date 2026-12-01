@@ -836,29 +836,33 @@ export default function Fretboard({ onNoteClick, onAdjacentClick, onMoveNote, on
         {/* Fret numbers on the right (Settings > Fretboard) */}
         {showFretNumbers && (() => {
           const shownPos = positionMode && positionModeValue != null ? positionModeValue : position;
-          return Array.from({ length: TOTAL_CELLS }, (_, fret) => {
-            const inPos = highlightPosition && fret >= shownPos && fret <= shownPos + 4;
-            return (
-              <div key={`fnum-${fret}`} style={{
-                position: 'absolute',
-                right: 6,
-                top: cellCenterPx(fret),
-                minWidth: 24,
-                textAlign: 'center',
-                padding: '1px 4px',
-                borderRadius: 6,
-                fontSize: 13,
-                fontWeight: inPos ? 700 : 400,
-                color: inPos ? 'var(--accent-hi)' : 'var(--soft)',
-                background: inPos ? 'var(--accent-soft)' : 'transparent',
-                transform: 'translateY(-50%)',
-                pointerEvents: 'none',
-                transition: 'background 150ms var(--ease), color 150ms var(--ease)',
-              }}>
-                {fret}
-              </div>
-            );
-          });
+          const last = Math.min(shownPos + 4, TOTAL_CELLS - 1);
+          return (
+            <>
+              {highlightPosition && (
+                <div style={{
+                  position: 'absolute', right: 3, width: 36,
+                  top: cellTopPx(shownPos) + 2, height: cellTopPx(last + 1) - cellTopPx(shownPos) - 4,
+                  border: '1.5px solid var(--accent)', background: 'var(--accent-soft)', borderRadius: 8,
+                  pointerEvents: 'none', transition: 'top 150ms var(--ease), height 150ms var(--ease)',
+                }} />
+              )}
+              {Array.from({ length: TOTAL_CELLS }, (_, fret) => {
+                const inPos = highlightPosition && fret >= shownPos && fret <= last;
+                return (
+                  <div key={`fnum-${fret}`} style={{
+                    position: 'absolute', right: 6, top: cellCenterPx(fret), minWidth: 24, textAlign: 'center',
+                    padding: '1px 4px', fontSize: 13, fontWeight: inPos ? 700 : 400,
+                    color: inPos ? 'var(--accent-hi)' : 'var(--soft)',
+                    transform: 'translateY(-50%)', pointerEvents: 'none',
+                    transition: 'color 150ms var(--ease)',
+                  }}>
+                    {fret}
+                  </div>
+                );
+              })}
+            </>
+          );
         })()}
 
         {/* Background track notes (white, dimmed) */}
