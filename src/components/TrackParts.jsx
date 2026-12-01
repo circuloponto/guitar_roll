@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import NumField from './NumField';
+import Marquee from './Marquee';
 import { Eye, EyeOff } from 'lucide-react';
 import { listColorSchemes } from '../utils/storage';
 import SchemeEditorModal from './SchemeEditorModal';
@@ -104,10 +105,10 @@ export function TrackControls({
       )}
 
       {track.type === 'audio' && track.audioFileName ? (
-        <div className="track-slider-group">
-          <span className="track-slider-label" style={{ color: 'var(--accent-hi)' }} title={track.audioFileName}>
-            🎵 {track.audioFileName.length > 12 ? track.audioFileName.slice(0, 12) + '…' : track.audioFileName}
-          </span>
+        <div className="track-slider-group track-audio-group">
+          <Marquee className="track-slider-label track-audio-name" title={track.audioFileName}>
+            🎵 {track.audioFileName}
+          </Marquee>
           {missingAudioIds?.has(track.id) && (
             <button
               className="track-btn-lg"

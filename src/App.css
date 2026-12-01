@@ -4007,3 +4007,7 @@ html[data-piano-size='hidden'] .piano-key-label { display: none; }
 .setup-dialog { width: min(560px, 100%); max-height: 90vh; overflow-y: auto; background: var(--frame); border: 1px solid var(--hairline); border-radius: var(--r-xl); box-shadow: var(--shadow-modal); padding: 20px; display: flex; flex-direction: column; gap: 10px; }
 .setup-dialog-btns { margin-top: 6px; }
 .setup-primary { border-color: var(--accent); color: var(--accent-hi); }
+
+/* Imported audio file name in the classic track list: shrinks with the panel and scrolls when it does not fit */
+.track-audio-group { min-width: 0; flex: 0 1 auto; }
+.track-audio-name { color: var(--accent-hi); flex: 0 1 auto; min-width: 40px; max-width: 220px; overflow: hidden; white-space: nowrap; }
