@@ -218,6 +218,8 @@ export default function Timeline({
 
     window.addEventListener('mousemove', handleMouseMove);
     window.addEventListener('mouseup', handleMouseUp);
+    window.addEventListener('blur', handleMouseUp);
+    window.addEventListener('contextmenu', noMenu, true);
   }, [notes, setNotesDrag, saveSnapshot, commitDrag, selectedNotes, freeMode, snapUnit, onResizeDuration, autoPan, barSubdivisions, cellWidth, totalCols]);
 
   // Resize from the left edge: moves start beat right/left while keeping the end fixed.
@@ -984,14 +986,19 @@ export default function Timeline({
       };
       eraseAt(e.clientX, e.clientY);
       marqueeDidDragRef.current = true;
-      const handleMove = (moveE) => eraseAt(moveE.clientX, moveE.clientY);
+      const handleMove = (moveE) => { if (moveE.buttons === 0) { handleUp(); return; } eraseAt(moveE.clientX, moveE.clientY); };
+      const noMenu = (ev) => ev.preventDefault();
       const handleUp = () => {
         document.body.style.cursor = prevCursor;
         window.removeEventListener('mousemove', handleMove);
         window.removeEventListener('mouseup', handleUp);
+        window.removeEventListener('blur', handleUp);
+        window.removeEventListener('contextmenu', noMenu, true);
       };
       window.addEventListener('mousemove', handleMove);
       window.addEventListener('mouseup', handleUp);
+      window.addEventListener('blur', handleUp);
+      window.addEventListener('contextmenu', noMenu, true);
       return;
     }
     // Shift+right-click: marquee-erase (continue into marquee code below with erase flag)
@@ -1187,14 +1194,19 @@ export default function Timeline({
 
     let lastShiftKey = e.shiftKey;
     const handleMouseMove = (moveE) => {
+      // The button was let go somewhere we did not see (a browser menu swallowed the mouse-up): finish the drag now.
+      if (moveE.buttons === 0) { handleMouseUp(); return; }
       lastShiftKey = moveE.shiftKey;
       autoPan.update(moveE.clientX, moveE.clientY);
       runMarqueeMove(moveE.clientX, moveE.clientY, moveE.shiftKey);
     };
     autoPan.start(e.clientX, e.clientY, (cx, cy) => runMarqueeMove(cx, cy, lastShiftKey));
 
+    const noMenu = (ev) => { if (isMarqueeErase) ev.preventDefault(); };
     const handleMouseUp = () => {
       autoPan.stop();
+      window.removeEventListener('blur', handleMouseUp);
+      window.removeEventListener('contextmenu', noMenu, true);
       const wasErase = marqueeRef.current && marqueeRef.current.erase;
       if (wasErase && marqueeRef.current && marqueeRef.current.didMove) {
         setSelectedNotes(prev => {
