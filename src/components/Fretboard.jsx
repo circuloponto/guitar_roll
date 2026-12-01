@@ -156,7 +156,7 @@ export default function Fretboard({ onNoteClick, onAdjacentClick, onMoveNote, on
 
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (e.target.tagName === 'INPUT') return;
+      if (e.target.tagName === 'INPUT' || e.repeat) return;
       const hk = hotkeysRef.current;
       if (matchesHotkey(e, hk.durationMode)) { setDurationMode(m => !m); setMoveMode(false); setAdjacentMode(false); }
       if (matchesHotkey(e, hk.moveMode)) { setMoveMode(m => !m); setDurationMode(false); setAdjacentMode(false); }
