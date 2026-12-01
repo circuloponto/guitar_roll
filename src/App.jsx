@@ -1468,7 +1468,7 @@ function App() {
       }
       // Holding a key repeats it. Only navigation and deleting should (arrows, Backspace/Delete, undo/redo);
       // toggles and modes (Space, I, P, M, S, C, A, L, ?, ...) act once per press, otherwise they flicker.
-      if (e.repeat && !/^Arrow/.test(e.key) && e.key !== 'Backspace' && e.key !== 'Delete'
+      if (e.repeat && !/^Arrow/.test(e.key) && e.key !== 'Backspace' && e.key !== 'Delete' && !/^[-+=_]$/.test(e.key)
         && !((e.ctrlKey || e.metaKey) && /^[zy]$/i.test(e.key))) { e.preventDefault(); return; }
       const hk = hotkeysRef.current;
 
