@@ -1,7 +1,6 @@
 import { startTicker } from './utils/ticker';
 import NumField from './components/NumField';
 import { getUseFlats, setUseFlats } from './utils/noteNames';
-import { MarqueeInput } from './components/Marquee';
 import { useState, useCallback, useRef, useEffect, useMemo, Fragment } from 'react';
 import Fretboard from './components/Fretboard';
 import Timeline from './components/Timeline';
@@ -476,13 +475,7 @@ function App() {
   const [trackStyle, setTrackStyle] = useState(() => {
     try { return localStorage.getItem('guitar-roll-track-style') === 'cabinet' ? 'cabinet' : 'classic'; } catch { return 'classic'; }
   });
-  const [titleWidth, setTitleWidth] = useState(() => {
-    try { const v = Number(localStorage.getItem('guitar-roll-title-width')); return v >= 60 && v <= 600 ? v : null; } catch { return null; }
-  });
-  useEffect(() => {
-    if (titleWidth) document.documentElement.style.setProperty('--project-name-w', `${titleWidth}px`);
-    else document.documentElement.style.removeProperty('--project-name-w');
-  }, [titleWidth]);
+  useEffect(() => { document.documentElement.style.removeProperty('--project-name-w'); }, []);
   const [flatNames, setFlatNames] = useState(() => getUseFlats());
   const [tuning, setTuningState] = useState(() => getTuning());
   const [shape, setShapeState] = useState(() => getFretboardShape());
@@ -3627,7 +3620,7 @@ setPositionModeValue(null);
   // Every toolbar control, by id; which ones show, and in what order, is the toolbar config.
   const toolbarNodes = {
     name: (
-<MarqueeInput
+<input
           className="project-name"
           value={projectName}
           onChange={(e) => setProjectName(e.target.value)}
@@ -4567,8 +4560,6 @@ setPositionModeValue(null);
           onSetupChange={changeSetup}
           flatNames={flatNames}
           onFlatNamesChange={(v) => { setUseFlats(v); setFlatNames(v); }}
-          titleWidth={titleWidth}
-          onTitleWidthChange={(v) => { setTitleWidth(v); try { if (v) localStorage.setItem('guitar-roll-title-width', String(v)); else localStorage.removeItem('guitar-roll-title-width'); } catch { /* ignore */ } }}
           trackStyle={trackStyle}
           onTrackStyleChange={(v) => { setTrackStyle(v); try { localStorage.setItem('guitar-roll-track-style', v); } catch { /* ignore */ } window.dispatchEvent(new CustomEvent('guitar-roll-fit-tracks', { detail: { push: true } })); }}
           highlightPosition={highlightPosition}

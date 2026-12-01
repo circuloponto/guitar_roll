@@ -136,7 +136,7 @@ function MetronomeVolume() {
   );
 }
 
-export default function SettingsModal({ appState, onApplyState, onClose, onHotkeysChange, hoverPreview, onHoverPreviewChange, tupletLines, onTupletLinesChange, autoScroll, onAutoScrollChange, hoverPill, onHoverPillChange, autoSave, onAutoSaveChange, showTimelineVerticalZoomButtons, onShowTimelineVerticalZoomButtonsChange, fretboardAutoForward, onFretboardAutoForwardChange, fretboardAutoForwardExcludeAdjacent, onFretboardAutoForwardExcludeAdjacentChange, swungDisplay, onSwungDisplayChange, resetMultOnSubdiv, onResetMultOnSubdivChange, rhythmAltersSelected, onRhythmAltersSelectedChange, selectingSchemeClosesMenu, onSelectingSchemeClosesMenuChange, accent, onAccentChange, onRestoreAutosave, showSelectedOnFretboard, onShowSelectedOnFretboardChange, noteFade, onNoteFadeChange, toolbarCfg, onToolbarChange, onToolbarReset, txSettings, onTxSettingsChange, learned, onForgetLearning, onRetrain, showFretNumbers, onShowFretNumbersChange, highlightPosition, onHighlightPositionChange, trackStyle, onTrackStyleChange, tuning, onTuningChange, fretShape, onSetupChange, flatNames, onFlatNamesChange, titleWidth, onTitleWidthChange, openDots, onOpenDotsChange, openScroll, onOpenScrollChange, initialTab }) {
+export default function SettingsModal({ appState, onApplyState, onClose, onHotkeysChange, hoverPreview, onHoverPreviewChange, tupletLines, onTupletLinesChange, autoScroll, onAutoScrollChange, hoverPill, onHoverPillChange, autoSave, onAutoSaveChange, showTimelineVerticalZoomButtons, onShowTimelineVerticalZoomButtonsChange, fretboardAutoForward, onFretboardAutoForwardChange, fretboardAutoForwardExcludeAdjacent, onFretboardAutoForwardExcludeAdjacentChange, swungDisplay, onSwungDisplayChange, resetMultOnSubdiv, onResetMultOnSubdivChange, rhythmAltersSelected, onRhythmAltersSelectedChange, selectingSchemeClosesMenu, onSelectingSchemeClosesMenuChange, accent, onAccentChange, onRestoreAutosave, showSelectedOnFretboard, onShowSelectedOnFretboardChange, noteFade, onNoteFadeChange, toolbarCfg, onToolbarChange, onToolbarReset, txSettings, onTxSettingsChange, learned, onForgetLearning, onRetrain, showFretNumbers, onShowFretNumbersChange, highlightPosition, onHighlightPositionChange, trackStyle, onTrackStyleChange, tuning, onTuningChange, fretShape, onSetupChange, flatNames, onFlatNamesChange, openDots, onOpenDotsChange, openScroll, onOpenScrollChange, initialTab }) {
   // ---- saved layouts: presets listed here, a default, and export / import ----
   const [pianoSize, setPianoSizeState] = useState(loadPianoSize);
   const [playheadMode, setPlayheadModeState] = useState(loadPlayheadMode);
@@ -923,14 +923,6 @@ export default function SettingsModal({ appState, onApplyState, onClose, onHotke
             Choose which controls appear in the toolbar, put them in the order you like (drag a row, or use the arrows),
             and pick its size. You can also right-click the toolbar itself to switch controls on and off.
           </p>
-          <div className="settings-row">
-            <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'var(--soft)' }} title="How wide the session title box in the toolbar is. A longer title scrolls when it does not fit.">
-              Session title width
-              <input type="range" min={60} max={500} step={5} value={titleWidth || 150} onChange={(e) => onTitleWidthChange(Number(e.target.value))} style={{ width: 140 }} />
-              <NumField style={{ fontSize: 12, color: 'var(--mute)', minWidth: 44 }} value={titleWidth || 150} suffix=" px" min={60} max={500} onCommit={(n) => onTitleWidthChange(n)} />
-            </label>
-            <button className="settings-btn" onClick={() => onTitleWidthChange(null)} disabled={!titleWidth}>Default</button>
-          </div>
           <div className="settings-row">
             <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'var(--soft)' }}>
               Size
