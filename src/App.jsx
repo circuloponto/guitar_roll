@@ -1198,10 +1198,12 @@ function App() {
     if (!t || syncBlockedByOtherTrack(trackId)) return;
     const tm = tempoMapRef.current;
     const m = tm.forTrack(t);
-    if (!confirmTempoMapChange()) return;
     const time = clipBeatToTime(clip, beat, m);
     const spb = secPerBeat(t, bpmRef.current, timeSigRef.current[1]);
     const fileBeat = makeWarp(t, spb).toBeat(time);
+    // One sync point per position: refuse a second one on the same spot.
+    if (getSyncPoints(t).some(p => Math.abs(p.beat - fileBeat) < 0.01 || Math.abs(p.time - time) < 0.01)) { showToast('There is already a sync point here'); return; }
+    if (!confirmTempoMapChange()) return;
     const c0 = getClips(t).reduce((a, c) => (c.start < a.start ? c : a));
     const anchor = (getSyncPoints(t).length && Number.isFinite(t.syncAnchor)) ? t.syncAnchor : c0.start - c0.srcStart / spb;
     saveSnapshot();
