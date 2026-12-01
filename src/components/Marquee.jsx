@@ -24,7 +24,7 @@ export default function Marquee({ children, className = '', title, as: Tag = 'sp
       style={{ ...(rest.style || {}), ...(dist ? { '--mq-d': `-${dist}px`, '--mq-t': `${Math.max(5, dist / 35 + 1.5)}s` } : null) }}>
       <span className="marquee-in">
         <span ref={first} className="marquee-copy">{children}</span>
-        {dist > 0 && <><span className="marquee-gap" style={{ width: GAP }} /><span className="marquee-copy" aria-hidden="true">{children}</span></>}
+        {dist > 0 && <span className="marquee-dup" style={{ left: `calc(100% + ${GAP}px)` }} aria-hidden="true"><span className="marquee-copy">{children}</span></span>}
       </span>
     </Tag>
   );

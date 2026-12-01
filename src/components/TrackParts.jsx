@@ -107,7 +107,7 @@ export function TrackControls({
       {track.type === 'audio' && track.audioFileName ? (
         <div className="track-slider-group track-audio-group">
           <Marquee className="track-slider-label track-audio-name" title={track.audioFileName}>
-            🎵 {track.audioFileName}
+            {`🎵 ${track.audioFileName}`}
           </Marquee>
           {missingAudioIds?.has(track.id) && (
             <button

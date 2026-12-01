@@ -104,7 +104,7 @@ export default function TrackStrip({
                 onClick={(e) => onSelectTrack(track.id, clickMode(e))}
                 onContextMenu={(e) => openTrackMenu(e, track)}
               >
-                {track.name}
+                <Marquee className="track-tab-name">{track.name}</Marquee>
                 {(() => {
                   // One speaker icon: on = you will hear this track, off = muted or silenced by another track's solo.
                   const silencedBySolo = !track.muted && !track.solo && tracks.some(t => t.solo);
