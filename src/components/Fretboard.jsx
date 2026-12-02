@@ -645,7 +645,7 @@ export default function Fretboard({ onNoteClick, onAdjacentClick, onMoveNote, on
   return (
     <div className="fretboard-container">
       <div className="fretboard-note-box">
-        {positionMode ? <span style={{ color: 'var(--accent-hi)' }}>Select position{positionModeValue == null ? ' (type a number)' : ''}</span>
+        {positionMode ? <span style={{ color: 'var(--accent-hi)' }}>Select position</span>
           : durationMode ? <span style={{ color: 'var(--accent-hi)' }}>Duration Mode ({hotkeys ? formatHotkey(hotkeys.durationMode) : 'L'})</span>
           : moveMode ? <span style={{ color: 'var(--amber)' }}>Move Mode ({hotkeys ? formatHotkey(hotkeys.moveMode) : 'M'})</span>
           : adjacentMode ? <span style={{ color: '#2ecc71' }}>Adjacent Mode ({hotkeys ? formatHotkey(hotkeys.adjacentMode) : 'A'})</span>
