@@ -3506,7 +3506,8 @@ body.altspace-held .timeline-container * { cursor: grab !important; }
   gap: 8px; padding: 6px 0; height: 100%;
 }
 .dock-panel.minimized.vertical .dock-title { writing-mode: vertical-rl; transform: rotate(180deg); }
-.dock-panel.minimized.vertical .dock-btns { margin: auto 0 0; flex-direction: column; }
+.dock-panel.minimized.vertical .dock-btns { order: -2; margin: 0; flex-direction: column; }
+.dock-panel.minimized.vertical .dock-grip { order: -1; }
 .dock-panel.minimized.vertical .dock-btn { width: 14px; height: 14px; }
 .dock-panel.minimized.vertical .dock-reset { display: none; }
 
