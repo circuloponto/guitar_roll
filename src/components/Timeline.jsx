@@ -1002,10 +1002,12 @@ export default function Timeline({
       return;
     }
     // Shift+right-click: marquee-erase (continue into marquee code below with erase flag)
-    const isMarqueeErase = e.button === 2 && e.shiftKey && !playing;
+    // Alt + left-drag does the same (Firefox-based browsers always show their own menu on Shift + right-click)
+    const altErase = e.button === 0 && e.altKey && !e.shiftKey && !e.ctrlKey && !e.metaKey && !playing && !e.target.closest('.timeline-note');
+    const isMarqueeErase = (e.button === 2 && e.shiftKey && !playing) || altErase;
     if (isMarqueeErase) {
       e.preventDefault();
-      rightDragEraseRef.current = true;
+      if (e.button === 2) rightDragEraseRef.current = true;
       marqueeDidDragRef.current = true;
     } else {
       if (e.target.closest('.timeline-note')) return;

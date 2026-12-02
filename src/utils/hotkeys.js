@@ -72,7 +72,7 @@ const DEFAULT_HOTKEYS = {
 export const REFERENCE_ACTIONS = [
   { label: 'Set Tuplet', description: 'Set subdivision count for the current bar', display: '1–9' },
   { label: 'Brush Erase', description: 'Right-click + drag across notes to delete them', display: 'Right Click + Drag' },
-  { label: 'Delete Area (Marquee Erase)', description: 'Hold Shift, then right-click and drag a box over the notes to delete them', display: 'Shift + Right Click + Drag' },
+  { label: 'Delete Area (Marquee Erase)', description: 'Drag a box over the notes to delete them: hold Alt and drag, or hold Shift and right-click drag (Firefox-based browsers such as Zen show their own menu for that, so use Alt)', display: 'Alt + Drag  (or Shift + Right Click + Drag)' },
   { label: 'Duplicate Notes', description: 'Alt-drag selected notes to duplicate instead of move', display: 'Alt + Drag' },
   { label: 'Play From Pointer', description: 'Start playback at the subdivision mark just before the pointer on the timeline', display: 'Shift + Space' },
   { label: 'Sound the Playhead', description: 'Hold to hear what is at the playhead (notes once, audio while held)', display: 'Alt + Space' },
