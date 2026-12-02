@@ -811,14 +811,13 @@ export default function SettingsModal({ appState, onApplyState, onClose, onHotke
             <button className="settings-btn" onClick={saveCurrentAsPreset}>Save current layout</button>
           </div>
           <div className="layout-presets">
-            {presets.length === 0 && <p className="settings-desc" style={{ margin: '8px 0 0' }}>No saved layouts yet.</p>}
-            {presets.map(pr => (
+                        {presets.map(pr => (
               <div key={pr.id} className="layout-preset-row">
-                <span className="layout-preset-name">{pr.name}</span>
+                <span className="layout-preset-name">{pr.name}{pr.builtin && <small style={{ marginLeft: 8, color: 'var(--mute)' }}>built in</small>}</span>
                 <button className="settings-btn-sm" onClick={() => { const r = applyLayoutBundle(pr.bundle); say(r.ok, r.ok ? `Switched to "${pr.name}".` : r.text); }}>Apply</button>
                 <button className="settings-btn-sm" onClick={() => { setDefaultLayout(pr.bundle); say(true, `"${pr.name}" is now the default layout.`); }}>Make default</button>
                 <button className="settings-btn-sm" onClick={() => { download(pr.bundle, `guitar-roll-${slug(pr.name)}.json`); say(true, `Saved guitar-roll-${slug(pr.name)}.json.`); }}>Export</button>
-                <button className="settings-btn-sm danger" onClick={() => deleteLayoutPreset(pr.id)}>Delete</button>
+                {!pr.builtin && <button className="settings-btn-sm danger" onClick={() => deleteLayoutPreset(pr.id)}>Delete</button>}
               </div>
             ))}
           </div>

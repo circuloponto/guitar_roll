@@ -4,6 +4,7 @@
 // Arrangement track height. Bundles are the same format as the exported layout files.
 import { readSavedState, validateState, writeSavedState, loadState } from './dockLayout';
 import { loadToolbar } from './toolbarConfig';
+import { BUILTIN_LAYOUTS } from './builtinLayouts';
 
 const PRESETS_KEY = 'guitar-roll-layout-presets';
 const DEFAULT_KEY = 'guitar-roll-layout-default';
@@ -37,9 +38,11 @@ export function applyLayoutBundle(obj) {
   return { ok: true, text: 'Layout applied.' };
 }
 
-export const listLayoutPresets = () => read(PRESETS_KEY, []).filter(p => p && p.id && p.bundle);
+const storedPresets = () => read(PRESETS_KEY, []).filter(p => p && p.id && p.bundle);
+// the layouts that come with the app first, then your own
+export const listLayoutPresets = () => [...BUILTIN_LAYOUTS, ...storedPresets()];
 export function saveLayoutPreset(name, bundle = currentLayoutBundle()) {
-  const list = listLayoutPresets();
+  const list = storedPresets();
   const clean = String(name || '').trim() || `Layout ${list.length + 1}`;
   const existing = list.find(p => p.name.toLowerCase() === clean.toLowerCase());
   const entry = { id: existing?.id || `lp-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, name: clean, bundle };
@@ -47,7 +50,7 @@ export function saveLayoutPreset(name, bundle = currentLayoutBundle()) {
   changed();
   return entry;
 }
-export function deleteLayoutPreset(id) { write(PRESETS_KEY, listLayoutPresets().filter(p => p.id !== id)); changed(); }
+export function deleteLayoutPreset(id) { write(PRESETS_KEY, storedPresets().filter(p => p.id !== id)); changed(); }
 
 export const getDefaultLayout = () => { const b = read(DEFAULT_KEY, null); return b && b.format === 'guitar-roll-layout' ? b : null; };
 export function setDefaultLayout(bundle = currentLayoutBundle()) { write(DEFAULT_KEY, bundle); changed(); }
