@@ -852,8 +852,8 @@ export default function Fretboard({ onNoteClick, onAdjacentClick, onMoveNote, on
                 const inPos = highlightPosition && fret >= shownPos && fret <= last;
                 return (
                   <div key={`fnum-${fret}`} style={{
-                    position: 'absolute', right: 6, top: cellCenterPx(fret), minWidth: 24, textAlign: 'center',
-                    padding: '1px 4px', fontSize: 13, fontWeight: inPos ? 700 : 400,
+                    position: 'absolute', right: 3, width: 36, top: cellCenterPx(fret), textAlign: 'center',
+                    padding: '1px 0', boxSizing: 'border-box', fontSize: 13, fontWeight: inPos ? 700 : 400,
                     color: inPos ? 'var(--accent-hi)' : 'var(--soft)',
                     transform: 'translateY(-50%)', pointerEvents: 'none',
                     transition: 'color 150ms var(--ease)',
