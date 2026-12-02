@@ -18,7 +18,7 @@ const HIT = 6;          // px grab distance
 export default function SyncEditor({
   tracks, activeTrackId, tempoMap, timeSignature = [4, 4], barSubdivisions = [], selectedBeat, currentBeat, playing, getBuffer,
   onSetPin, onMovePin, onMovePinTime, onMoveStems, onDeleteStems, onMoveStem, onRemovePin, onSelectBeat, onSetAudioOptions, onAddAtPlayhead, onAutoSync, onClearSync, onDetectTempo,
-  loop = false, loopStart = 0, loopEnd = 0, setLoop, setLoopStart, setLoopEnd, hotkeys,
+  loop = false, loopStart = 0, loopEnd = 0, setLoop, setLoopStart, setLoopEnd, hotkeys, pointerBeatRef,
 }) {
   const wrapRef = useRef(null);
   const canvasRef = useRef(null);
@@ -421,6 +421,58 @@ export default function SyncEditor({
     return Math.abs(off) < 1e-3 ? String(bi + 1) : `${bi + 1}.${Math.round(off) + 1}`;
   };
 
+  // ---- keyboard selection while the pointer is over the sync editor ----
+  // Select all (stems + sync points); right after it, I narrows the selection to sync points only and N to note
+  // stems only. Holding I or N while Shift-dragging a box selects only sync points / only note stems.
+  const [mq, setMq] = useState(null); // selection box being dragged, in canvas px
+  const mouseRef = useRef({ x: -1, y: -1 });
+  const heldRef = useRef(new Set());
+  const selAllAt = useRef(0);
+  const liveSel = useRef({}); liveSel.current = { pins, stems, hotkeys };
+  const pointerInside = () => {
+    const el = document.elementFromPoint(mouseRef.current.x, mouseRef.current.y);
+    return !!(el && wrapRef.current && wrapRef.current.closest('.sync-editor')?.contains(el));
+  };
+  useEffect(() => {
+    const mv = (e) => { mouseRef.current = { x: e.clientX, y: e.clientY }; };
+    const dn = (e) => {
+      heldRef.current.add(e.code);
+      const { pins: ps, stems: ss, hotkeys: hk } = liveSel.current;
+      const t = e.target;
+      if (t && (t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && !['range', 'checkbox', 'button'].includes(t.type)))) return;
+      if (e.repeat || !pointerInside()) return;
+      if (hk?.selectAll && matchesHotkey(e, hk.selectAll)) {
+        e.preventDefault(); e.stopImmediatePropagation();
+        selAllAt.current = Date.now();
+        setSel({ stems: ss.map(x => x.beat), pins: ps.map(p => p.id) });
+        return;
+      }
+      // Ctrl/Cmd + A then I / N (A still down, or just pressed): keep only sync points / only notes
+      const recent = Date.now() - selAllAt.current < 1500;
+      const narrowing = heldRef.current.has('KeyA') || (recent && (e.ctrlKey || e.metaKey));
+      if (narrowing && (e.code === 'KeyI' || e.code === 'KeyN') && !e.altKey) {
+        e.preventDefault(); e.stopImmediatePropagation();
+        if (e.code === 'KeyI') setSel({ stems: [], pins: ps.map(p => p.id) });
+        else setSel({ stems: ss.map(x => x.beat), pins: [] });
+      }
+    };
+    const up = (e) => { heldRef.current.delete(e.code); };
+    const off = () => { heldRef.current.clear(); };
+    window.addEventListener('mousemove', mv); window.addEventListener('keydown', dn, true);
+    window.addEventListener('keyup', up); window.addEventListener('blur', off);
+    return () => { window.removeEventListener('mousemove', mv); window.removeEventListener('keydown', dn, true); window.removeEventListener('keyup', up); window.removeEventListener('blur', off); };
+  }, []);
+  // Shift + Space (play from the pointer) asks where the pointer is on the timeline
+  useEffect(() => {
+    if (!pointerBeatRef) return undefined;
+    pointerBeatRef.current = (clientX) => {
+      if (!canvasRef.current) return null;
+      const lx = clientX - canvasRef.current.getBoundingClientRect().left;
+      return Math.max(0, view.t0 + lx / view.pps);
+    };
+    return () => { pointerBeatRef.current = null; };
+  }, [pointerBeatRef, view]);
+
   // hit testing
   const hitAt = (x, y) => {
     // the handle above the rulers
@@ -532,6 +584,41 @@ export default function SyncEditor({
       document.body.classList.add('dock-resizing');
       window.addEventListener('pointermove', mv);
       window.addEventListener('pointerup', up);
+      return;
+    }
+    if (!hit && e.shiftKey && !e.altKey) {
+      // Shift + drag on empty space: a box that selects the sync points and note stems it covers
+      // (hold I for only sync points, N for only note stems)
+      e.preventDefault();
+      const y0 = localY(e);
+      const base = { stems: sel.stems.slice(), pins: sel.pins.slice() };
+      const same = (a, b) => Math.abs(a - b) < 1e-3;
+      const box = (cx, cy) => {
+        const x1 = Math.min(x, cx), x2 = Math.max(x, cx), y1 = Math.min(y0, cy), y2 = Math.max(y0, cy);
+        const held = heldRef.current;
+        const onlyPins = held.has('KeyI') && !held.has('KeyN');
+        const onlyNotes = held.has('KeyN') && !held.has('KeyI');
+        const np = onlyNotes ? [] : pins.filter(p => { const px = tx(pinTime(p)); return px >= x1 - 2 && px <= x2 + 2; }).map(p => p.id);
+        const ns = onlyPins ? [] : stems.filter((s0) => {
+          const px = tx(s0.time);
+          const z = stemBoxRef.current.find(b => Math.abs(b.beat - s0.beat) < 1e-6);
+          return px >= x1 - 2 && px <= x2 + 2 && (!z || (y2 >= z.top - 6 && y1 <= z.bottom + 8));
+        }).map(s0 => s0.beat);
+        setSel({ pins: [...new Set([...base.pins, ...np])], stems: [...base.stems, ...ns.filter(b => !base.stems.some(q => same(q, b)))] });
+        setMq({ x1, y1, x2, y2 });
+      };
+      const mv2 = (ev) => {
+        const r = canvasRef.current.getBoundingClientRect();
+        box(ev.clientX - r.left, ev.clientY - r.top);
+      };
+      const up2 = () => {
+        window.removeEventListener('pointermove', mv2); window.removeEventListener('pointerup', up2);
+        document.body.classList.remove('dock-resizing'); dragRef.current = null; setMq(null);
+      };
+      dragRef.current = true;
+      document.body.classList.add('dock-resizing');
+      window.addEventListener('pointermove', mv2);
+      window.addEventListener('pointerup', up2);
       return;
     }
     if (!hit) {
@@ -777,6 +864,7 @@ export default function SyncEditor({
           onPointerLeave={() => !dragRef.current && setHover(null)}
           onContextMenu={(e) => e.preventDefault()}
         />
+        {mq && <div style={{ position: 'absolute', left: mq.x1, top: mq.y1, width: mq.x2 - mq.x1, height: mq.y2 - mq.y1, border: '1px solid var(--accent)', background: 'var(--accent-soft)', pointerEvents: 'none', zIndex: 5 }} />}
       </div>
     </div>
   );

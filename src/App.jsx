@@ -2698,12 +2698,18 @@ setPositionModeValue(null);
   // the pointer, wherever the playhead was. (Pointer off the timeline: from the playhead.)
   const shiftPlayOriginRef = useRef(null);
   const playFromPointerRef = useRef(null);
+  const syncPointerBeatRef = useRef(null);
   playFromPointerRef.current = () => {
     const body = timelineBodyRef.current;
     const m = lastMousePosRef.current;
     let beat = selectedBeatRef.current;
     const box = body?.closest('.timeline-container')?.getBoundingClientRect();
-    if (body && box && m.x >= box.left && m.x <= box.right && m.y >= box.top && m.y <= box.bottom) {
+    const overSync = document.elementFromPoint(m.x, m.y)?.closest?.('.sync-editor');
+    const syncBeat = overSync && syncPointerBeatRef.current ? syncPointerBeatRef.current(m.x) : null;
+    if (syncBeat != null) {
+      const snap = snapUnitRef.current || 1;
+      beat = Math.max(0, Math.min(totalColumns(barSubsRef.current) - 1, Math.floor(syncBeat / snap + 1e-9) * snap));
+    } else if (body && box && m.x >= box.left && m.x <= box.right && m.y >= box.top && m.y <= box.bottom) {
       const r = body.getBoundingClientRect();
       const raw = xToBeat(m.x - r.left + body.scrollLeft, barSubsRef.current, CELL_WIDTH * liveRef.current.timelineZoom, false);
       const snap = snapUnitRef.current || 1;
@@ -4171,6 +4177,7 @@ setPositionModeValue(null);
       sync={(
         <SyncEditor
           hotkeys={hotkeys}
+          pointerBeatRef={syncPointerBeatRef}
           tracks={tracks}
           activeTrackId={activeTrackId}
           tempoMap={tempoMap}
