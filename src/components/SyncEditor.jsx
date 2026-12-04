@@ -427,7 +427,7 @@ export default function SyncEditor({
   const [mq, setMq] = useState(null); // selection box being dragged, in canvas px
   const mouseRef = useRef({ x: -1, y: -1 });
   const heldRef = useRef(new Set());
-  const selAllAt = useRef(0);
+  const selRef = useRef({ stems: [], pins: [] }); selRef.current = sel;
   const liveSel = useRef({}); liveSel.current = { pins, stems, hotkeys };
   const pointerInside = () => {
     const el = document.elementFromPoint(mouseRef.current.x, mouseRef.current.y);
@@ -443,19 +443,17 @@ export default function SyncEditor({
       if (e.repeat || !pointerInside()) return;
       if (hk?.selectAll && matchesHotkey(e, hk.selectAll)) {
         e.preventDefault(); e.stopImmediatePropagation();
-        selAllAt.current = Date.now();
         setSel({ stems: ss.map(x => x.beat), pins: ps.map(p => p.id) });
         return;
       }
-      // Ctrl/Cmd + A then I / N (A still down, or just pressed): keep only sync points / only notes
-      // (whatever modifier the Select All hotkey uses stays down, or A itself is still down)
-      const recent = Date.now() - selAllAt.current < 2500;
-      const narrowing = heldRef.current.has('KeyA') || (recent && (e.ctrlKey || e.metaKey || e.shiftKey));
-      if (narrowing && (e.code === 'KeyI' || e.code === 'KeyN') && !e.altKey) {
-        selAllAt.current = Date.now();
-        e.preventDefault(); e.stopImmediatePropagation();
-        if (e.code === 'KeyI') setSel({ stems: [], pins: ps.map(p => p.id) });
-        else setSel({ stems: ss.map(x => x.beat), pins: [] });
+      // With both note stems and sync points selected: I keeps only the sync points, N keeps only the note stems.
+      // (With only one kind selected, I and N do their usual jobs: add a sync point, note jump.)
+      if ((e.code === 'KeyI' || e.code === 'KeyN') && !e.altKey && !e.ctrlKey && !e.metaKey) {
+        const cur = selRef.current;
+        if (cur.stems.length && cur.pins.length) {
+          e.preventDefault(); e.stopImmediatePropagation();
+          setSel(e.code === 'KeyI' ? { stems: [], pins: cur.pins } : { stems: cur.stems, pins: [] });
+        }
       }
     };
     const up = (e) => { heldRef.current.delete(e.code); };
