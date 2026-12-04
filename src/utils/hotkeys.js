@@ -5,8 +5,8 @@
 const DEFAULT_HOTKEYS = {
   noteJump: { label: 'Note Jump', description: 'Toggle note-jump navigation', key: 'n' },
   freeMode: { label: 'Free Mode', description: 'Toggle free (unsnapped) mode', key: 'f' },
-  durationMode: { label: 'Duration Mode', description: 'Toggle note duration editing on fretboard', key: 'l' },
-  moveMode: { label: 'Move Mode', description: 'Toggle note beat-position editing on fretboard', key: 'm' },
+  durationMode: { label: 'Duration Mode', description: 'Hold to change note lengths on the fretboard', key: 'l' },
+  moveMode: { label: 'Move Mode', description: 'Hold to move notes along the beats on the fretboard', key: 'm' },
   adjacentMode: { label: 'Adjacent Mode', description: 'Toggle multi-note placement on same string', key: 'a' },
   deleteNotes: { label: 'Delete Notes', description: 'Delete selected notes', key: 'Delete' },
   deleteNotesAlt: { label: 'Delete Notes (Alt)', description: 'Delete selected notes', key: 'Backspace' },

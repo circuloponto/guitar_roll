@@ -158,8 +158,9 @@ export default function Fretboard({ onNoteClick, onAdjacentClick, onMoveNote, on
     const handleKeyDown = (e) => {
       if (e.target.tagName === 'INPUT' || e.repeat) return;
       const hk = hotkeysRef.current;
-      if (matchesHotkey(e, hk.durationMode)) { setDurationMode(m => !m); setMoveMode(false); setAdjacentMode(false); }
-      if (matchesHotkey(e, hk.moveMode)) { setMoveMode(m => !m); setDurationMode(false); setAdjacentMode(false); }
+      // Duration and Move work while the key is held (like a modifier): they end when it is let go.
+      if (matchesHotkey(e, hk.durationMode)) { setDurationMode(true); setMoveMode(false); setAdjacentMode(false); }
+      if (matchesHotkey(e, hk.moveMode)) { setMoveMode(true); setDurationMode(false); setAdjacentMode(false); }
       if (matchesHotkey(e, hk.adjacentMode)) { setAdjacentMode(m => !m); setDurationMode(false); setMoveMode(false); }
       if (matchesHotkey(e, hk.escape)) {
         console.info('[fretboard] esc → clearing modes (duration/move/adjacent)');
@@ -168,9 +169,20 @@ export default function Fretboard({ onNoteClick, onAdjacentClick, onMoveNote, on
         setAdjacentMode(false);
       }
     };
+    const handleKeyUp = (e) => {
+      const hk = hotkeysRef.current;
+      const k = (e.key || '').toLowerCase();
+      if (hk.durationMode && k === hk.durationMode.key.toLowerCase()) setDurationMode(false);
+      if (hk.moveMode && k === hk.moveMode.key.toLowerCase()) setMoveMode(false);
+    };
+    const releaseAll = () => { setDurationMode(false); setMoveMode(false); };
     window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('keyup', handleKeyUp);
+    window.addEventListener('blur', releaseAll);
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keyup', handleKeyUp);
+      window.removeEventListener('blur', releaseAll);
     };
   }, []);
 
