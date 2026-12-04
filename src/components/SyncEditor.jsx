@@ -448,9 +448,11 @@ export default function SyncEditor({
         return;
       }
       // Ctrl/Cmd + A then I / N (A still down, or just pressed): keep only sync points / only notes
-      const recent = Date.now() - selAllAt.current < 1500;
-      const narrowing = heldRef.current.has('KeyA') || (recent && (e.ctrlKey || e.metaKey));
+      // (whatever modifier the Select All hotkey uses stays down, or A itself is still down)
+      const recent = Date.now() - selAllAt.current < 2500;
+      const narrowing = heldRef.current.has('KeyA') || (recent && (e.ctrlKey || e.metaKey || e.shiftKey));
       if (narrowing && (e.code === 'KeyI' || e.code === 'KeyN') && !e.altKey) {
+        selAllAt.current = Date.now();
         e.preventDefault(); e.stopImmediatePropagation();
         if (e.code === 'KeyI') setSel({ stems: [], pins: ps.map(p => p.id) });
         else setSel({ stems: ss.map(x => x.beat), pins: [] });
