@@ -41,8 +41,8 @@ const DEFAULT_HOTKEYS = {
   positionMode: { label: 'Position Mode', description: 'Set guitar position via number keys (P to enter, then type fret number)', key: 'p' },
   stringDown: { label: 'String Down', description: 'Move selected notes to a lower-pitched string (same pitch). Alt + key: move the shape (e.g. a triad) to the next string set, same quality and inversion', key: ',' },
   stringUp: { label: 'String Up', description: 'Move selected notes to a higher-pitched string (same pitch). Alt + key: move the shape (e.g. a triad) to the next string set, same quality and inversion', key: '.' },
-  zoomWheel: { label: 'Zoom (Scroll)', description: 'Scroll to zoom timeline', key: 'Wheel', modifiers: { ctrl: true, shift: true }, wheel: true },
-  verticalZoomWheel: { label: 'Vertical Zoom (Scroll)', description: 'Scroll to zoom timeline vertically', key: 'Wheel', modifiers: { ctrl: true }, wheel: true },
+  zoomWheel: { label: 'Zoom (Scroll)', description: 'Scroll to zoom the timeline horizontally (Cmd on Mac). A trackpad pinch does this too', key: 'Wheel', modifiers: { ctrl: true }, wheel: true },
+  verticalZoomWheel: { label: 'Vertical Zoom (Scroll)', description: 'Scroll to zoom the timeline vertically (Cmd + Shift on Mac). Cmd + trackpad pinch does this too', key: 'Wheel', modifiers: { ctrl: true, shift: true }, wheel: true },
   velocityWheel: { label: 'Velocity (Scroll)', description: 'Scroll to adjust note velocity', key: 'Wheel', modifiers: { shift: true }, wheel: true },
   cheatSheet: { label: 'Cheat Sheet', description: 'Show/hide keyboard shortcuts', key: '?' },
   escape: { label: 'Escape', description: 'Cancel current mode', key: 'Escape' },
@@ -97,8 +97,8 @@ export function loadHotkeys() {
       // Alt+Up/Down now steps the selection through the notes at the playhead; moving notes by a semitone is Alt+Shift+Up/Down.
       if (parsed.nudgeUp && m(parsed.nudgeUp) === '{"alt":true}') parsed.nudgeUp = defaults.nudgeUp;
       if (parsed.nudgeDown && m(parsed.nudgeDown) === '{"alt":true}') parsed.nudgeDown = defaults.nudgeDown;
-      // One-time swap: Ctrl+wheel now zooms vertically, Ctrl+Shift+wheel horizontally (only if still on the old defaults).
-      if (parsed.zoomWheel && parsed.verticalZoomWheel && m(parsed.zoomWheel) === '{"ctrl":true}' && m(parsed.verticalZoomWheel) === '{"ctrl":true,"shift":true}') {
+      // One-time swap back: Ctrl/Cmd + wheel zooms horizontally, Ctrl/Cmd + Shift + wheel vertically (only if still on the previous defaults).
+      if (parsed.zoomWheel && parsed.verticalZoomWheel && m(parsed.zoomWheel) === '{"ctrl":true,"shift":true}' && m(parsed.verticalZoomWheel) === '{"ctrl":true}') {
         parsed.zoomWheel = defaults.zoomWheel; parsed.verticalZoomWheel = defaults.verticalZoomWheel;
       }
       return { ...defaults, ...parsed };
