@@ -1333,9 +1333,8 @@ export default function Timeline({
       // Vertical zoom works anywhere over the timeline window (ruler and note gutter too); horizontal zoom over the grid body.
       // Ctrl (or Cmd on a Mac) + wheel = horizontal zoom, which is also what a trackpad pinch sends (a pinch arrives as
       // Ctrl + wheel). Ctrl/Cmd + Shift + wheel = vertical zoom, and so is Cmd + pinch (both Ctrl and Cmd flags).
-      const cmdPinch = e.ctrlKey && e.metaKey && !e.shiftKey && !e.altKey;
-      const vWheel = matchesWheelHotkey(e, hk.verticalZoomWheel) || cmdPinch;
-      const hWheel = !cmdPinch && matchesWheelHotkey(e, hk.zoomWheel);
+      const vWheel = matchesWheelHotkey(e, hk.verticalZoomWheel);
+      const hWheel = matchesWheelHotkey(e, hk.zoomWheel);
       const box = (vWheel && bodyRef.current.closest('.timeline-container')) || bodyRef.current;
       const rect = box.getBoundingClientRect();
       if (e.clientX < rect.left || e.clientX > rect.right ||

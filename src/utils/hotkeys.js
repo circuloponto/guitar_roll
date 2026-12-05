@@ -42,7 +42,7 @@ const DEFAULT_HOTKEYS = {
   stringDown: { label: 'String Down', description: 'Move selected notes to a lower-pitched string (same pitch). Alt + key: move the shape (e.g. a triad) to the next string set, same quality and inversion', key: ',' },
   stringUp: { label: 'String Up', description: 'Move selected notes to a higher-pitched string (same pitch). Alt + key: move the shape (e.g. a triad) to the next string set, same quality and inversion', key: '.' },
   zoomWheel: { label: 'Zoom (Scroll)', description: 'Scroll to zoom the timeline horizontally (Cmd on Mac). A trackpad pinch does this too', key: 'Wheel', modifiers: { ctrl: true }, wheel: true },
-  verticalZoomWheel: { label: 'Vertical Zoom (Scroll)', description: 'Scroll to zoom the timeline vertically (Cmd + Shift on Mac). Cmd + trackpad pinch does this too', key: 'Wheel', modifiers: { ctrl: true, shift: true }, wheel: true },
+  verticalZoomWheel: { label: 'Vertical Zoom (Scroll)', description: 'Scroll to zoom the timeline vertically (Cmd + Shift on Mac). Cmd + Shift + trackpad pinch does this too', key: 'Wheel', modifiers: { ctrl: true, shift: true }, wheel: true },
   velocityWheel: { label: 'Velocity (Scroll)', description: 'Scroll to adjust note velocity', key: 'Wheel', modifiers: { shift: true }, wheel: true },
   cheatSheet: { label: 'Cheat Sheet', description: 'Show/hide keyboard shortcuts', key: '?' },
   escape: { label: 'Escape', description: 'Cancel current mode', key: 'Escape' },
