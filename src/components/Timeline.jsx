@@ -1303,6 +1303,29 @@ export default function Timeline({
     document.addEventListener('mousemove', onMove);
     return () => document.removeEventListener('mousemove', onMove);
   }, []);
+  // Wheel zoom is gathered and applied once per frame (a fast trackpad pinch sends far more events than frames, and
+  // every zoom step re-draws the timeline). Wheel amounts are turned into pixels first: some browsers (Firefox) report
+  // lines or pages instead, which made the zoom nearly invisible.
+  const zoomAcc = useRef({ h: 0, v: 0, raf: 0 });
+  const wheelPixels = (e) => { const d = e.deltaY || e.deltaX; return e.deltaMode === 1 ? d * 16 : e.deltaMode === 2 ? d * 100 : d; };
+  const zoomLive = useRef({});
+  zoomLive.current = { playing, currentBeat, selectedBeat };
+  const scheduleZoom = () => {
+    const a = zoomAcc.current;
+    if (a.raf) return;
+    a.raf = requestAnimationFrame(() => {
+      a.raf = 0;
+      const { h, v } = a; a.h = 0; a.v = 0;
+      if (v) { queueVerticalZoomAnchor(); applyVerticalZoom(z => z * Math.exp(-v * 0.005)); }
+      if (h) {
+        // Anchor wheel/trackpad zoom at the playhead centered in the viewport (Ableton-style).
+        const { playing: pl, currentBeat: cb, selectedBeat: sb } = zoomLive.current;
+        const anchorBeat = (pl && cb != null) ? cb : (sb ?? 0);
+        if (bodyRef.current) pendingZoomAnchorRef.current = { beat: anchorBeat, mouseX: bodyRef.current.clientWidth / 2 };
+        setTimelineZoom(z => Math.max(0.02, Math.min(40, z * Math.exp(-h * 0.005))));
+      }
+    });
+  };
   useEffect(() => {
     const handleWheel = (e) => {
       const hk = hotkeysRef.current;
@@ -1320,18 +1343,15 @@ export default function Timeline({
       // (both bindable in Settings)
       if (vWheel) {
         e.preventDefault();
-        queueVerticalZoomAnchor();
         // Shift+wheel is reported as horizontal scroll (deltaX) on macOS, so fall back to it.
-        const wd = e.deltaY || e.deltaX;
-        applyVerticalZoom(v => v * (1 - wd * 0.005));
+        zoomAcc.current.v += wheelPixels(e);
+        scheduleZoom();
         return;
       }
       if (!hWheel) return;
       e.preventDefault();
-      // Anchor wheel/trackpad zoom at the playhead centered in the viewport (Ableton-style).
-      const anchorBeat = (playing && currentBeat != null) ? currentBeat : (selectedBeat ?? 0);
-      pendingZoomAnchorRef.current = { beat: anchorBeat, mouseX: bodyRef.current.clientWidth / 2 };
-      setTimelineZoom(z => Math.max(0.02, Math.min(40, z * (1 - (e.deltaY || e.deltaX) * 0.005))));
+      zoomAcc.current.h += wheelPixels(e);
+      scheduleZoom();
     };
     document.addEventListener('wheel', handleWheel, { passive: false });
     return () => document.removeEventListener('wheel', handleWheel);
