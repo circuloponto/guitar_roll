@@ -90,6 +90,7 @@ export default function Fretboard({ onNoteClick, onAdjacentClick, onMoveNote, on
   }, [positionMode, position]);
   // Shift = selecting: hide the hover ghost note while it is held.
   const marqueeGestureRef = useRef(false);
+  const pressedHereRef = useRef(false); // the current click began on the fretboard
   const [shiftHeld, setShiftHeld] = useState(false);
   useEffect(() => {
     const sync = (e) => setShiftHeld(e.shiftKey);
@@ -678,6 +679,9 @@ export default function Fretboard({ onNoteClick, onAdjacentClick, onMoveNote, on
         onMouseMove={handleMouseMove}
         onMouseDown={(e) => {
           if (e.button !== 0) return;
+          pressedHereRef.current = true;
+          const clearPressed = () => { setTimeout(() => { pressedHereRef.current = false; }, 0); window.removeEventListener('mouseup', clearPressed, true); };
+          window.addEventListener('mouseup', clearPressed, true);
           if (!durationMode && !moveMode && !adjacentMode && setPlayheadPreview && !playing) {
             setPlayheadPreview(true);
           }
@@ -688,6 +692,8 @@ export default function Fretboard({ onNoteClick, onAdjacentClick, onMoveNote, on
           if (setPlayheadPreview) {
             setPlayheadPreview(false);
           }
+          // A drag that began elsewhere (e.g. on the timeline) must not enter a note here.
+          if (!pressedHereRef.current) return;
           handleMouseUp(e);
         }}
         onContextMenu={(e) => {
