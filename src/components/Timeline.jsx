@@ -344,6 +344,7 @@ export default function Timeline({
       lastSoundFret: note.fret,
       lastDeltaBeat: 0,
       lastDeltaRow: 0,
+      grabBeat: note.beat + Math.max(0, e.clientX - (e.currentTarget?.getBoundingClientRect?.().left ?? e.clientX)) / colWidth(beatToBar(note.beat, barSubdivisions).barIndex, barSubdivisions, cellWidth),
       gridTop,
       didMove: false,
     };
@@ -372,7 +373,9 @@ export default function Timeline({
 
       const anchorBarIdx = beatToBar(d.startBeat, barSubdivisions).barIndex;
       const anchorCw = colWidth(anchorBarIdx, barSubdivisions, cellWidth);
-      const deltaBeat = dx / anchorCw;
+      let deltaBeat = dx / anchorCw;
+      // Snappy move: the note jumps only when the cursor enters another grid cell.
+      if (!isFree) deltaBeat = (Math.floor((d.grabBeat + deltaBeat) / snapUnit + 1e-9) - Math.floor(d.grabBeat / snapUnit + 1e-9)) * snapUnit;
 
       const scrollTop = bodyRef.current.scrollTop;
       const mouseY = clientY - d.gridTop + scrollTop;
