@@ -58,6 +58,7 @@ const DEFAULT_HOTKEYS = {
   cycleNoteDown: { label: 'Select Note Below (at playhead)', description: 'Of the notes under the playhead, select the lowest; press again to step down through them', key: 'ArrowDown', modifiers: { alt: true } },
   stretchNotes: { label: 'Stretch Selection', description: 'Grow the selection rhythmically: the shortest note grows by one rhythm step and everything else scales in proportion', key: ']', altOk: true },
   compressNotes: { label: 'Compress Selection', description: 'Shrink the selection rhythmically: the shortest note shrinks by one rhythm step and everything else scales in proportion', key: '[', altOk: true },
+  cursorMode: { label: 'Cursor Mode (Hold)', description: 'Hold to move the timeline cursor without placing a note', key: 'k' },
   selectAtPlayhead: { label: 'Select Notes at Playhead', description: 'Select all notes at the current playhead position', key: 'Tab' },
   jumpPrevNote: { label: 'Jump to Previous Note', description: 'Move playhead to the previous note position', key: 'ArrowLeft', modifiers: { ctrl: true } },
   jumpNextNote: { label: 'Jump to Next Note', description: 'Move playhead to the next note position', key: 'ArrowRight', modifiers: { ctrl: true } },
@@ -187,5 +188,5 @@ export const EDITABLE_HOTKEYS = [
   'zoomIn', 'zoomOut', 'zoomWheel', 'verticalZoomIn', 'verticalZoomOut', 'verticalZoomWheel', 'velocityWheel',
   'positionMode', 'stringDown', 'stringUp',
   'transposeSemiDown', 'transposeSemiUp', 'transposeOctaveDown', 'transposeOctaveUp', 'nudgeLeft', 'nudgeRight', 'nudgeUp', 'nudgeDown', 'cycleNoteUp', 'cycleNoteDown', 'stretchNotes', 'compressNotes', 'selectAtPlayhead',
-  'clearSelection', 'selectAll', 'splitNote', 'cheatSheet', 'escape', 'rhythmUnit', 'instanceColor',
+  'clearSelection', 'selectAll', 'splitNote', 'cursorMode', 'cheatSheet', 'escape', 'rhythmUnit', 'instanceColor',
 ];

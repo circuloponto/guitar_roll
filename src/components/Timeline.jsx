@@ -94,6 +94,8 @@ export default function Timeline({
   const loopDragRef = useRef(null);
   const marqueeRef = useRef(null);
   const marqueeDidDragRef = useRef(false);
+  const [cursorMode, setCursorMode] = useState(false);
+  const cursorModeRef = useRef(false);
   const [subdivMenu, setSubdivMenu] = useState(null); // { barIndex, x, y }
   const [marquee, setMarquee] = useState(null); // { x1, y1, x2, y2 } in px relative to grid
   const [hoverPos, setHoverPos] = useState(null); // { beat, stringIndex, fret } snapped position under mouse
@@ -135,6 +137,41 @@ export default function Timeline({
     if (!result) return null;
     return { stringIndex: result.stringIndex, fret: result.fret, _newPosition: result.position };
   }, [rowHeight, position]);
+
+  // Track K key for cursor-only mode (deselect + place cursor, no note input)
+  useEffect(() => {
+    const getKey = () => (hotkeysRef.current?.cursorMode?.key || 'k').toLowerCase();
+    const setMode = (on) => { cursorModeRef.current = on; setCursorMode(on); };
+    const typing = (e) => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || '') || e.target?.isContentEditable;
+    // Not with Cmd/Ctrl/Alt: the browser never sends the key-up for those combos, which left the mode stuck on.
+    const down = (e) => { if (e.key.toLowerCase() === getKey() && !e.metaKey && !e.ctrlKey && !e.altKey && !typing(e)) setMode(true); };
+    const up = (e) => { if (e.key.toLowerCase() === getKey()) setMode(false); };
+    const reset = () => setMode(false);
+    const vis = () => { if (document.hidden) reset(); };
+    document.addEventListener('keydown', down);
+    document.addEventListener('keyup', up);
+    window.addEventListener('blur', reset);
+    document.addEventListener('visibilitychange', vis);
+    return () => {
+      document.removeEventListener('keydown', down); document.removeEventListener('keyup', up);
+      window.removeEventListener('blur', reset); document.removeEventListener('visibilitychange', vis);
+    };
+  }, []);
+
+  const handleClick = useCallback((e) => {
+    if (playing) return;
+    if (draggingRef.current || noteDragRef.current) return;
+    if (marqueeDidDragRef.current) { marqueeDidDragRef.current = false; return; }
+    // K held: cursor-only mode — deselect and place cursor
+    if (cursorModeRef.current) {
+      if (!e.shiftKey) setSelectedNotes(new Set());
+      const rect = bodyRef.current.getBoundingClientRect();
+      const x = e.clientX - rect.left + bodyRef.current.scrollLeft;
+      const rawBeat = xToBeat(x, barSubdivisions, cellWidth, false);
+      const beat = freeMode ? rawBeat : Math.round(rawBeat / snapUnit) * snapUnit;
+      if (beat >= 0 && beat < totalCols) setSelectedBeat(beat);
+    }
+  }, [setSelectedBeat, setSelectedNotes, playing, freeMode, cellWidth, snapUnit, totalCols, barSubdivisions]);
 
   const handleNoteClick = useCallback((e, noteIndex) => {
     if (e.shiftKey) {
@@ -1024,7 +1061,7 @@ export default function Timeline({
     const y = e.clientY - rect.top + scrollTop;
 
     // Click-and-drag to place a note and resize its duration
-    if (!e.shiftKey && e.button === 0) {
+    if (!cursorModeRef.current && !e.shiftKey && e.button === 0) {
       let beat;
       if (freeMode) {
         beat = xToBeat(x, barSubdivisions, cellWidth, false);
@@ -1879,6 +1916,7 @@ export default function Timeline({
             bodyRef.current = el;
             if (bodyRefExternal) bodyRefExternal.current = el;
           }}
+          onClick={handleClick}
           onMouseDown={handleGridMouseDown}
           onContextMenu={(e) => e.preventDefault()}
           onMouseMove={(e) => {
@@ -2232,7 +2270,7 @@ export default function Timeline({
           })}
 
           {/* Cursor hover rectangle — visible when hovering the timeline */}
-          {hoverPos && !playing && (
+          {hoverPos && !playing && !cursorMode && (
             <div
               className="cursor-hover-rect"
               style={{
