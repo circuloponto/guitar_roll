@@ -36,7 +36,8 @@ export default function SearchSelect({ value, options, onChange, title, classNam
     const r = btnRef.current.getBoundingClientRect();
     const width = Math.max(r.width, minWidth);
     const below = window.innerHeight - r.bottom, up = below < 280 && r.top > below;
-    setPos({ left: Math.min(r.left, window.innerWidth - width - 8), top: up ? r.top : r.bottom + 2, width, up });
+    const avail = (up ? r.top : below) - 16;
+    setPos({ maxH: Math.max(120, Math.min(280, avail)), left: Math.min(r.left, window.innerWidth - width - 8), top: up ? r.top : r.bottom + 2, width, up });
     setQuery('');
     setOpen(true);
   };
@@ -75,7 +76,7 @@ export default function SearchSelect({ value, options, onChange, title, classNam
       {open && createPortal(
         <div ref={listRef} className="tab-context-menu" onMouseDown={(e) => e.stopPropagation()}
           style={{ left: pos.left, top: pos.up ? undefined : pos.top, bottom: pos.up ? window.innerHeight - pos.top + 2 : undefined, width: pos.width, minWidth: 0, zIndex: 100000, padding: 4 }}>
-          <div style={{ maxHeight: 280, overflowY: 'auto' }}>
+          <div style={{ maxHeight: pos.maxH || 280, overflowY: 'auto' }}>
             {rows.length === 0 && <div className="tab-context-menu-title">No matches</div>}
             {rows.map((r, i) => {
               if (r.header) return <div key={'h' + i} className="tab-context-menu-label">{r.header}</div>;
