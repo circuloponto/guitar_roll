@@ -1923,6 +1923,11 @@ setPositionModeValue(null);
         e.preventDefault();
         addSyncHotkeyRef.current?.();
       }
+      if (hk.phantomEdit && matchesHotkey(e, hk.phantomEdit)) {
+        e.preventDefault();
+        const tr = tracksRef.current.find(t => t.id === activeTrackIdRef.current);
+        if (tr && tr.type !== 'audio') togglePhantomEditRef.current?.(tr.id);
+      }
       if (hk.loopSection && matchesHotkey(e, hk.loopSection)) {
         e.preventDefault();
         if (selectedSectionRef.current) sectionActionsRef.current?.loop(selectedSectionRef.current);
@@ -3361,7 +3366,7 @@ setPositionModeValue(null);
 
   const handleToggleSolo = useCallback((trackId) => {
     setTracksTracked(prev => prev.map(t =>
-      t.id === trackId ? { ...t, solo: !t.solo } : t
+      t.id === trackId ? { ...t, solo: !t.solo, muted: !t.solo ? false : t.muted } : t // soloing a muted track unmutes it
     ));
   }, [setTracksTracked]);
 
@@ -3374,10 +3379,13 @@ setPositionModeValue(null);
         return prev.map(t => (t.solo ? { ...t, solo: false } : t));
       }
       // Otherwise solo exclusively this track.
-      return prev.map(t => (t.id === target.id ? { ...t, solo: true } : (t.solo ? { ...t, solo: false } : t)));
+      return prev.map(t => (t.id === target.id ? { ...t, solo: true, muted: false } : (t.solo ? { ...t, solo: false } : t)));
     });
   }, [setTracksTracked]);
 
+  const togglePhantomEdit = (id) => { setSelectedNotes(new Set()); setTracksTracked(prev => prev.map(t => t.id === id ? { ...t, phantomEdit: !t.phantomEdit, phantomShow: t.phantomEdit ? t.phantomShow : true, phantom: t.phantom || [] } : t)); setActiveTrackId(id); };
+  const togglePhantomEditRef = useRef(null);
+  togglePhantomEditRef.current = togglePhantomEdit;
   handleToggleSoloRef.current = handleToggleSoloActiveTrack;
   handleToggleMuteRef.current = handleToggleMute;
 
@@ -4022,7 +4030,7 @@ setPositionModeValue(null);
     onLearn: handleLearn,
     onToggleHeat: handleToggleHeat,
     onTogglePhantomShow: (id, field = 'phantomShow') => setTracksTracked(prev => prev.map(t => t.id === id ? { ...t, [field]: !t[field] } : t)),
-    onTogglePhantomEdit: (id) => { setSelectedNotes(new Set()); setTracksTracked(prev => prev.map(t => t.id === id ? { ...t, phantomEdit: !t.phantomEdit, phantomShow: t.phantomEdit ? t.phantomShow : true, phantom: t.phantom || [] } : t)); setActiveTrackId(id); },
+    onTogglePhantomEdit: togglePhantomEdit,
     heatTracks: pitchHeats,
     trackGroups: trackGroups,
     selectedTrackIds: selectedTrackIds,

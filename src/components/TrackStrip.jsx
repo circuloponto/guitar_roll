@@ -38,7 +38,7 @@ export default function TrackStrip({
     e.stopPropagation();
     // On a Mac, Ctrl+click is a right-click: here it multi-selects instead (like Cmd+click)
     if (/Mac|iPhone|iPad/.test(navigator.platform || '') && e.ctrlKey && e.button === 0) { onSelectTrack(track.id, 'toggle'); return; }
-    if (!selectedTrackIds.has(track.id)) onSelectTrack(track.id, 'single');
+    // right-clicking only opens the menu: it never changes the selection
     setCtxMenu({ kind: 'track', id: track.id, x: e.clientX, y: e.clientY });
   };
   const openGroupMenu = (e, gid) => {
