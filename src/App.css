@@ -4015,3 +4015,8 @@ html[data-piano-size='hidden'] .piano-key-label { display: none; }
 .track-audio-name { color: var(--accent-hi); flex: 0 1 auto; min-width: 40px; max-width: var(--tw-audio, 220px); overflow: hidden; white-space: nowrap; }
 
 .track-tab-name { max-width: var(--tw-tab, 90px); min-width: 24px; }
+
+/* File / Edit / Prefs menus in the toolbar */
+.menubar { display: inline-flex; align-items: center; gap: 4px; }
+.menubar-btn { padding: 0 8px; display: inline-flex; align-items: center; justify-content: center; }
+.menubar-btn.active { background: var(--accent); color: #fff; }

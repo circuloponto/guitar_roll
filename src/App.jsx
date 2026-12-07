@@ -31,6 +31,7 @@ import { placeTemplate, captureNotes, newTemplateId } from './utils/templateOps'
 import { serializeNotes, parseNotes } from './utils/noteClipboard';
 import { NUM_STRINGS, NUM_FRETS } from './utils/constants';
 import SettingsModal from './components/SettingsModal';
+import MenuBar, { MENU_ICONS } from './components/MenuBar';
 import UltraboxEditor from './components/UltraboxEditor';
 import SyncEditor from './components/SyncEditor';
 import TrackStrip from './components/TrackStrip';
@@ -43,7 +44,7 @@ import { copyRange, insertBars, removeBars, pasteRange, barIndexAt, barBoundaryA
 import Dock from './components/Dock';
 import CycleIcon from './components/CycleIcon';
 import { Metronome, Undo2, Redo2, ListMusic, SlidersHorizontal, Guitar, ChartNoAxesGantt, Rows3, AudioWaveform, Magnet, LayoutTemplate } from 'lucide-react';
-import { TOOLBAR_ITEMS, TOOLBAR_SIZES, loadToolbar, saveToolbar, defaultToolbar } from './utils/toolbarConfig';
+import { TOOLBAR_ITEMS, TOOLBAR_SIZES, normalizeToolbar, loadToolbar, saveToolbar, defaultToolbar } from './utils/toolbarConfig';
 import SongTabs from './components/SongTabs';
 import { loadAccent, applyAccent, saveAccent } from './utils/accent';
 import { makeSongId, makeGroupId, nextTabName, GROUP_COLOURS, moveSong as moveSongList, moveGroup as moveGroupList, assignSongToGroup as assignSongList } from './utils/songs';
@@ -574,7 +575,7 @@ function App() {
   const [tbMenu, setTbMenu] = useState(null); // right-click menu on the toolbar
   const changeToolbar = useCallback((patch) => setToolbarCfg(prev => { const n = { ...prev, ...patch }; saveToolbar(n); return n; }), []);
   useEffect(() => {
-    const on = (e) => { if (e.detail && Array.isArray(e.detail.order)) changeToolbar(e.detail); };
+    const on = (e) => { if (e.detail && Array.isArray(e.detail.order)) changeToolbar(normalizeToolbar(e.detail)); };
     window.addEventListener('guitar-roll-apply-toolbar', on);
     return () => window.removeEventListener('guitar-roll-apply-toolbar', on);
   }, [changeToolbar]);
@@ -3649,6 +3650,32 @@ setPositionModeValue(null);
   const selectedSectionRef = useRef(null);
   selectedSectionRef.current = selectedSectionId;
 
+  const handleNewSession = () => {
+    if (!confirm('Start a new session? Unsaved changes will be lost.')) return;
+    const track = createDefaultTrack();
+    applyState({
+      tracks: [track],
+      bpm: 120, swing: 50, loop: false, loopStart: 0, loopEnd: totalColumns(defaultBarSubdivisions()),
+      stringColors: ['#ffffff','#ffffff','#ffffff','#ffffff','#ffffff','#ffffff'],
+      synesthesia: [], sessionScheme: null, sessionSchemes: {},
+      subdivisions: 4, markers: [], songPlan: { order: [], mode: false }, metronome: false,
+      barSubdivisions: defaultBarSubdivisions(),
+      timeSignature: [4, 4], projectName: 'Untitled',
+    });
+    setSelectedBeat(0);
+    setSelectedNotes(new Set());
+    setNoteDuration(0.25);
+  };
+  const handlePickMidi = () => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.mid,.midi';
+    input.onchange = () => {
+      if (input.files[0]) handleImportMidi(input.files[0]);
+    };
+    input.click();
+  };
+
   // Every toolbar control, by id; which ones show, and in what order, is the toolbar config.
   const toolbarNodes = {
     name: (
@@ -3718,25 +3745,27 @@ setPositionModeValue(null);
         />
 </span>
     ),
+    menus: (
+      <MenuBar menus={[
+        { id: 'file', label: 'File', icon: MENU_ICONS.file, items: [
+          { label: 'New session', onClick: handleNewSession },
+          { label: 'Import MIDI…', onClick: handlePickMidi },
+        ] },
+        { id: 'edit', label: 'Edit', icon: MENU_ICONS.edit, items: [
+          { label: 'Undo', hint: 'Ctrl+Z', onClick: undo },
+          { label: 'Redo', hint: 'Ctrl+Y', onClick: redo },
+        ] },
+        { id: 'prefs', label: 'Preferences', icon: MENU_ICONS.prefs, items: [
+          { label: 'Settings…', onClick: () => { setSettingsTab(null); setShowSettings(true); } },
+          { label: 'Shortcuts…', onClick: () => { setSettingsTab('shortcuts'); setShowSettings(true); } },
+          { label: 'Customize toolbar…', onClick: () => { setSettingsTab('toolbar'); setShowSettings(true); } },
+        ] },
+      ]} />
+    ),
     new: (
 <button
           className="tool-btn"
-          onClick={() => {
-            if (!confirm('Start a new session? Unsaved changes will be lost.')) return;
-            const track = createDefaultTrack();
-            applyState({
-              tracks: [track],
-              bpm: 120, swing: 50, loop: false, loopStart: 0, loopEnd: totalColumns(defaultBarSubdivisions()),
-              stringColors: ['#ffffff','#ffffff','#ffffff','#ffffff','#ffffff','#ffffff'],
-              synesthesia: [], sessionScheme: null, sessionSchemes: {},
-              subdivisions: 4, markers: [], songPlan: { order: [], mode: false }, metronome: false,
-              barSubdivisions: defaultBarSubdivisions(),
-              timeSignature: [4, 4], projectName: 'Untitled',
-            });
-            setSelectedBeat(0);
-            setSelectedNotes(new Set());
-            setNoteDuration(0.25);
-          }}
+          onClick={handleNewSession}
           title="New Session"
         >
           New
@@ -3745,15 +3774,7 @@ setPositionModeValue(null);
     importMidi: (
 <button
           className="tool-btn"
-          onClick={() => {
-            const input = document.createElement('input');
-            input.type = 'file';
-            input.accept = '.mid,.midi';
-            input.onchange = () => {
-              if (input.files[0]) handleImportMidi(input.files[0]);
-            };
-            input.click();
-          }}
+          onClick={handlePickMidi}
           title="Import MIDI file"
         >
           Import MIDI
