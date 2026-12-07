@@ -50,7 +50,16 @@ export default function Arrangement({
   const [opts, setOpts] = useState(null); // the options popover of a track: { id, x, y }
   const clickMode = (e) => (e.ctrlKey || e.metaKey ? 'toggle' : e.shiftKey ? 'range' : 'single');
   const commitRename = () => { if (editingId && editName.trim()) onRenameTrack(editingId, editName.trim()); setEditingId(null); };
-  const askDelete = (t) => { if ((t.notes && t.notes.length > 0) || t.audioFileName) setConfirmDelete(t); else onDeleteTrack(t.id); };
+  const askDelete = (t) => {
+    if (selectedTrackIds.size > 1 && selectedTrackIds.has(t.id)) {
+      const sel = tracks.filter(x => selectedTrackIds.has(x.id));
+      const withData = sel.some(x => (x.notes && x.notes.length > 0) || x.audioFileName);
+      if (withData) setConfirmDelete({ id: t.id, name: t.name, message: `Delete ${sel.length} selected tracks?` });
+      else onDeleteTrack(t.id);
+      return;
+    }
+    if ((t.notes && t.notes.length > 0) || t.audioFileName) setConfirmDelete(t); else onDeleteTrack(t.id);
+  };
   const [orderDrag, setOrderDrag] = useState(null);
   const optsTrack = opts ? tracks.find(t => t.id === opts.id) : null;
   useEffect(() => {
@@ -537,7 +546,6 @@ export default function Arrangement({
               onClick={(e) => onSelectTrack(r.track.id, clickMode(e))}
               onContextMenu={(e) => {
                 e.preventDefault();
-                if (!selectedTrackIds.has(r.track.id)) onSelectTrack(r.track.id, 'single');
                 setCtxMenu({ kind: 'track', id: r.track.id, x: e.clientX, y: e.clientY });
               }}
               onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; setOverIndex(r.index); }}
@@ -682,7 +690,7 @@ export default function Arrangement({
       />
       {confirmDelete && (
         <ConfirmDialog
-          message={confirmDelete.notes?.length ? `Delete track "${confirmDelete.name}" with ${confirmDelete.notes.length} note${confirmDelete.notes.length !== 1 ? 's' : ''}?` : `Delete track "${confirmDelete.name}"?`}
+          message={confirmDelete.message || (confirmDelete.notes?.length ? `Delete track "${confirmDelete.name}" with ${confirmDelete.notes.length} note${confirmDelete.notes.length !== 1 ? 's' : ''}?` : `Delete track "${confirmDelete.name}"?`)}
           onConfirm={() => { onDeleteTrack(confirmDelete.id); setConfirmDelete(null); }}
           onCancel={() => setConfirmDelete(null)}
         />

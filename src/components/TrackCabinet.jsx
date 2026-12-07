@@ -34,7 +34,16 @@ export default function TrackCabinet({
   const patch = (id, p) => onSetAudioOptions && onSetAudioOptions(id, p);
   const clickMode = (e) => (e.ctrlKey || e.metaKey ? 'toggle' : e.shiftKey ? 'range' : 'single');
   const groupById = (id) => trackGroups.find(g => g.id === id) || null;
-  const askDelete = (t) => { if ((t.notes && t.notes.length > 0) || t.audioFileName) setConfirmDelete(t); else onDeleteTrack(t.id); };
+  const askDelete = (t) => {
+    if (selectedTrackIds.size > 1 && selectedTrackIds.has(t.id)) {
+      const sel = tracks.filter(x => selectedTrackIds.has(x.id));
+      const withData = sel.some(x => (x.notes && x.notes.length > 0) || x.audioFileName);
+      if (withData) setConfirmDelete({ id: t.id, name: t.name, message: `Delete ${sel.length} selected tracks?` });
+      else onDeleteTrack(t.id);
+      return;
+    }
+    if ((t.notes && t.notes.length > 0) || t.audioFileName) setConfirmDelete(t); else onDeleteTrack(t.id);
+  };
   const startRename = (t) => { setEditingId(t.id); setEditName(t.name); };
   const commitRename = () => { if (editingId && editName.trim()) onRenameTrack(editingId, editName.trim()); setEditingId(null); };
   const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || '');
@@ -42,7 +51,6 @@ export default function TrackCabinet({
     e.preventDefault(); e.stopPropagation();
     // On a Mac, Ctrl+click is a right-click: here it multi-selects instead (like Cmd+click)
     if (isMac && e.ctrlKey && e.button === 0) { onSelectTrack(track.id, 'toggle'); return; }
-    if (!selectedTrackIds.has(track.id)) onSelectTrack(track.id, 'single');
     setCtxMenu({ kind: 'track', id: track.id, x: e.clientX, y: e.clientY });
   };
   const openGroupMenu = (e, gid) => { e.preventDefault(); e.stopPropagation(); setCtxMenu({ kind: 'group', id: gid, x: e.clientX, y: e.clientY }); };
@@ -202,7 +210,7 @@ export default function TrackCabinet({
 
       {confirmDelete && (
         <ConfirmDialog
-          message={confirmDelete.notes?.length ? `Delete track "${confirmDelete.name}" with ${confirmDelete.notes.length} note${confirmDelete.notes.length !== 1 ? 's' : ''}?` : `Delete track "${confirmDelete.name}"?`}
+          message={confirmDelete.message || (confirmDelete.notes?.length ? `Delete track "${confirmDelete.name}" with ${confirmDelete.notes.length} note${confirmDelete.notes.length !== 1 ? 's' : ''}?` : `Delete track "${confirmDelete.name}"?`)}
           onConfirm={() => { onDeleteTrack(confirmDelete.id); setConfirmDelete(null); }}
           onCancel={() => setConfirmDelete(null)}
         />

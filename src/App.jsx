@@ -97,6 +97,10 @@ function App() {
     });
   }, []);
   const [selectedTrackIds, setSelectedTrackIds] = useState(() => new Set());
+  const selectedTrackIdsRef = useRef(selectedTrackIds);
+  selectedTrackIdsRef.current = selectedTrackIds;
+  // Mute / solo / delete act on every shift-selected track when the one used is part of a multi-selection
+  const trackTargets = (id) => (selectedTrackIdsRef.current.size > 1 && selectedTrackIdsRef.current.has(id) ? selectedTrackIdsRef.current : new Set([id]));
   const [activeTrackId, setActiveTrackId] = useState(() => tracks[0]?.id);
   const activeTrackIdRef = useRef(activeTrackId);
   activeTrackIdRef.current = activeTrackId;
@@ -3342,11 +3346,13 @@ setPositionModeValue(null);
   }, [tracks, trackGroups, setTrackGroups]);
 
   const handleDeleteTrack = useCallback((trackId) => {
+    const targets = trackTargets(trackId);
+    setSelectedTrackIds(new Set());
     setTracksTracked(prev => {
-      const filtered = prev.filter(t => t.id !== trackId);
+      const filtered = prev.filter(t => !targets.has(t.id));
       // If deleting the last track, create a fresh empty one
       const result = filtered.length > 0 ? filtered : [createDefaultTrack()];
-      if (activeTrackIdRef.current === trackId) {
+      if (targets.has(activeTrackIdRef.current)) {
         const newActive = result[0].id;
         activeTrackIdRef.current = newActive;
         setActiveTrackId(newActive);
@@ -3359,27 +3365,33 @@ setPositionModeValue(null);
   }, [setTracksTracked]);
 
   const handleToggleMute = useCallback((trackId) => {
-    setTracksTracked(prev => prev.map(t =>
-      t.id === trackId ? { ...t, muted: !t.muted } : t
-    ));
+    const targets = trackTargets(trackId);
+    setTracksTracked(prev => {
+      const next = !prev.find(t => t.id === trackId)?.muted;
+      return prev.map(t => (targets.has(t.id) ? { ...t, muted: next } : t));
+    });
   }, [setTracksTracked]);
 
   const handleToggleSolo = useCallback((trackId) => {
-    setTracksTracked(prev => prev.map(t =>
-      t.id === trackId ? { ...t, solo: !t.solo, muted: !t.solo ? false : t.muted } : t // soloing a muted track unmutes it
-    ));
+    const targets = trackTargets(trackId);
+    setTracksTracked(prev => {
+      const on = !prev.find(t => t.id === trackId)?.solo;
+      // soloing a muted track unmutes it
+      return prev.map(t => (targets.has(t.id) ? { ...t, solo: on, muted: on ? false : t.muted } : t));
+    });
   }, [setTracksTracked]);
 
   const handleToggleSoloActiveTrack = useCallback(() => {
+    const targets = trackTargets(activeTrackIdRef.current);
     setTracksTracked(prev => {
       const target = prev.find(t => t.id === activeTrackIdRef.current);
       if (!target) return prev;
-      // Unsolo when this track is already the only soloed track.
-      if (target.solo && prev.every(t => !t.solo || t.id === target.id)) {
+      // Unsolo when the target track(s) are already the only soloed ones.
+      if (target.solo && prev.every(t => !t.solo || targets.has(t.id))) {
         return prev.map(t => (t.solo ? { ...t, solo: false } : t));
       }
-      // Otherwise solo exclusively this track.
-      return prev.map(t => (t.id === target.id ? { ...t, solo: true, muted: false } : (t.solo ? { ...t, solo: false } : t)));
+      // Otherwise solo exclusively the target track(s).
+      return prev.map(t => (targets.has(t.id) ? { ...t, solo: true, muted: false } : (t.solo ? { ...t, solo: false } : t)));
     });
   }, [setTracksTracked]);
 

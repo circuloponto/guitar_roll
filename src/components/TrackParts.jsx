@@ -320,7 +320,7 @@ export function TrackMenu({
         <button className="tab-context-menu-item" onClick={() => { onRemoveAudio(t.id); close(); }}>Remove audio file</button>
       )}
       <div className="tab-context-menu-divider" />
-      <button className="tab-context-menu-item danger" onClick={() => { onAskDelete(t); close(); }}>Delete track</button>
+      <button className="tab-context-menu-item danger" onClick={() => { onAskDelete(t); close(); }}>{selCount > 1 ? `Delete ${selCount} tracks` : 'Delete track'}</button>
     </div>
   );
 })()

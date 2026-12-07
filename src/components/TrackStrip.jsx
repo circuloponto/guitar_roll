@@ -30,6 +30,13 @@ export default function TrackStrip({
   const isHiddenByGroup = (track) => !!(track.groupId && groupById(track.groupId)?.collapsed);
   const isFirstOfGroup = (index) => !!tracks[index].groupId && (index === 0 || tracks[index - 1].groupId !== tracks[index].groupId);
   const askDelete = (t) => {
+    if (selectedTrackIds.size > 1 && selectedTrackIds.has(t.id)) {
+      const sel = tracks.filter(x => selectedTrackIds.has(x.id));
+      const withData = sel.some(x => (x.notes && x.notes.length > 0) || x.audioFileName);
+      if (withData) setConfirmDelete({ id: t.id, name: t.name, message: `Delete ${sel.length} selected tracks?` });
+      else onDeleteTrack(t.id);
+      return;
+    }
     if ((t.notes && t.notes.length > 0) || t.audioFileName) setConfirmDelete(t);
     else onDeleteTrack(t.id);
   };
@@ -275,7 +282,7 @@ export default function TrackStrip({
 
       {confirmDelete && (
         <ConfirmDialog
-          message={confirmDelete.notes?.length ? `Delete track "${confirmDelete.name}" with ${confirmDelete.notes.length} note${confirmDelete.notes.length !== 1 ? 's' : ''}?` : `Delete track "${confirmDelete.name}"?`}
+          message={confirmDelete.message || (confirmDelete.notes?.length ? `Delete track "${confirmDelete.name}" with ${confirmDelete.notes.length} note${confirmDelete.notes.length !== 1 ? 's' : ''}?` : `Delete track "${confirmDelete.name}"?`)}
           onConfirm={() => { onDeleteTrack(confirmDelete.id); setConfirmDelete(null); }}
           onCancel={() => setConfirmDelete(null)}
         />
