@@ -9,7 +9,7 @@ export default function TrackStrip({
   tracks, activeTrackId, onSwitchTrack,
   onToggleMute, onToggleSolo, onSetVolume,
   onAddTrack, onDeleteTrack, onDuplicateTrack, onReorderTracks, onRenameTrack,
-  onToggleVisible, onSetBgOpacity, onSetTrackScheme,
+  onToggleVisible, onSetBgOpacity, onSetTrackScheme, onSetTrackSetup,
   trackGroups = [], selectedTrackIds = new Set(), onSelectTrack, onGroupTracks, onUngroupTracks, onRemoveTrackGroup,
   onToggleTrackGroup, onRenameTrackGroup, onSetTrackGroupColour, onTrackGroupFlag, onTrackGroupSet,
   onTranscribe, onLearn, onToggleHeat, heatTracks = {}, onTogglePhantomShow, onTogglePhantomEdit,
@@ -256,7 +256,7 @@ export default function TrackStrip({
                   <TrackControls
                     track={track} isActive={isActive}
                     onToggleMute={onToggleMute} onToggleSolo={onToggleSolo} onSetVolume={onSetVolume}
-                    onToggleVisible={onToggleVisible} onSetBgOpacity={onSetBgOpacity} onSetTrackScheme={onSetTrackScheme}
+                    onToggleVisible={onToggleVisible} onSetBgOpacity={onSetBgOpacity} onSetTrackScheme={onSetTrackScheme} onSetTrackSetup={onSetTrackSetup}
                     sessionSchemes={sessionSchemes} missingAudioIds={missingAudioIds} onLoadAudio={onLoadAudio}
                     onSetAudioOptions={onSetAudioOptions} onNudgeBpm={onNudgeBpm} onDetectTempo={onDetectTempo} bpm={bpm}
                     onAutoSync={onAutoSync} onClearSyncPoints={onClearSyncPoints}

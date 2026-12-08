@@ -4,7 +4,7 @@ import { getUseFlats, setUseFlats } from './utils/noteNames';
 import { useState, useCallback, useRef, useEffect, useMemo, Fragment } from 'react';
 import Fretboard from './components/Fretboard';
 import Timeline from './components/Timeline';
-import { playNote, playNoteAtTime, playClickAtTime, getAudioContext, getMasterOut, getNoteName, INSTRUMENTS, getAllInstruments, setInstrument, getInstrument, saveCustomPreset, loadUltrabox } from './utils/audio';
+import { playNote, playNoteAtTime, playClickAtTime, withTuning, getAudioContext, getMasterOut, getNoteName, INSTRUMENTS, getAllInstruments, setInstrument, getInstrument, saveCustomPreset, loadUltrabox } from './utils/audio';
 import { isUltrabox, ultraboxReady, prewarmNotes } from './utils/ultrabox';
 import { groupTracks as groupTracksFn, ungroupTracks as ungroupTracksFn, normalizeGroups, tidyTrackGroups } from './utils/trackGroups';
 import { NUM_BARS, SUBDIVISIONS, BPM as DEFAULT_BPM, CELL_WIDTH } from './utils/constants';
@@ -24,7 +24,7 @@ import { refingerNotes, refingerNotesOctave, countInPosition, bestPosition } fro
 import { detectBeats, fitTempo } from './utils/beatDetect';
 import { makeTempoMap } from './utils/tempoMap';
 import { getClips, getSyncPoints, makeWarp, clipEndBeat, clipBeatToTime, clipLenBeats, secPerBeat, splitClips, pasteClips, newClip, MIN_CLIP_SEC } from './utils/audioClips';
-import { getMidiNote, closestComboForPitch, getComboForPosition, midiToPitchRow, pitchRowCombos, TOTAL_PITCH_ROWS, setTuning, getTuning, setFretboard, getFretboardShape } from './utils/pitchMap';
+import { getMidiNote, closestComboForPitch, getComboForPosition, midiToPitchRow, pitchRowCombos, TOTAL_PITCH_ROWS, setTuning, getTuning, setFretboard, getFretboardShape, setMainTuning, trackTuning } from './utils/pitchMap';
 import TemplatesPanel from './components/TemplatesPanel';
 import { defaultTemplates } from './utils/templateDefaults';
 import { placeTemplate, captureNotes, newTemplateId } from './utils/templateOps';
@@ -72,6 +72,15 @@ function getPlayableTracks(tracks) {
     if (anySolo && !t.solo) return false;
     return true;
   });
+}
+
+// A note of a track with another tuning, shown on the live (active track's) fretboard / timeline: same pitch, nearest string.
+function toLiveTuning(n, src) {
+  const live = getTuning();
+  if (src.length === live.length && src.every((v, i) => v === live[i])) return n;
+  const midi = src[n.stringIndex] + n.fret;
+  const c = closestComboForPitch(midi, Math.min(n.stringIndex, live.length - 1));
+  return c ? { ...n, stringIndex: c.stringIndex, fret: c.fret } : null;
 }
 
 function App() {
@@ -484,6 +493,12 @@ function App() {
   const [flatNames, setFlatNames] = useState(() => getUseFlats());
   const [tuning, setTuningState] = useState(() => getTuning());
   const [shape, setShapeState] = useState(() => getFretboardShape());
+  // The MAIN set-up (Settings > Fretboard): tracks without a set-up of their own follow it, and it is what new tracks,
+  // tabs and sessions start with. The live tuning / shape above are the ACTIVE track's.
+  const [mainSetup, setMainSetupState] = useState(() => ({ tuning: getTuning(), ...getFretboardShape() }));
+  const mainSetupRef = useRef(mainSetup);
+  mainSetupRef.current = mainSetup;
+  setMainTuning(mainSetup.tuning);
   const [highlightPosition, setHighlightPosition] = useState(() => {
     try { return localStorage.getItem('guitar-roll-highlight-position') !== 'false'; } catch { return true; }
   });
@@ -792,10 +807,12 @@ function App() {
     if (data.loopEnd !== undefined) setLoopEnd(data.loopEnd);
     if (Array.isArray(data.tuning) && data.tuning.length >= 1 && data.tuning.length <= 12 && data.tuning.every(v => Number.isInteger(v))) {
       setTuning(data.tuning); setTuningState(data.tuning.slice());
+      setMainSetupState(m => ({ ...m, tuning: data.tuning.slice() }));
     }
     if (data.fretboard && Number.isInteger(data.fretboard.frets) && data.fretboard.frets >= 5 && data.fretboard.frets <= 48 && Array.isArray(data.fretboard.dots)) {
       setFretboard(data.fretboard.frets, data.fretboard.dots, Array.isArray(data.fretboard.doubles) ? data.fretboard.doubles : []);
       setShapeState(getFretboardShape());
+      setMainSetupState(m => ({ ...m, ...getFretboardShape() }));
     }
     if (data.stringColors !== undefined) setStringColors(data.stringColors);
     if (data.synesthesia !== undefined) setSynesthesia(data.synesthesia);
@@ -2586,7 +2603,7 @@ setPositionModeValue(null);
               const swungNoteEnd = applySwingBeat(note.beat + (note.duration || 1), swing, 0.5);
               const offset = (swungNoteStart - swungBeat) * colDur;
               const noteDur = Math.max(0.06, (swungNoteEnd - swungNoteStart) * colDur);
-              playNoteAtTime(note.stringIndex, note.fret, nextBeatTime + offset, noteDur, note.velocity ?? 0.8, track.instrument, track.volume, note);
+              withTuning(trackTuning(track), () => playNoteAtTime(note.stringIndex, note.fret, nextBeatTime + offset, noteDur, note.velocity ?? 0.8, track.instrument, track.volume, note));
             }
           });
         });
@@ -2746,7 +2763,7 @@ setPositionModeValue(null);
       (t.phantomEdit ? (t.phantom || []) : t.notes).forEach(n => {
         if (n.ghost) return;
         if (beat >= n.beat - 1e-6 && beat < n.beat + (n.duration || 1) - 1e-6) {
-          playNote(n.stringIndex, n.fret, Math.min(1.2, Math.max(0.25, (n.duration || 1) * (tempoMapRef.current.liveSpb || 0.5))), n.velocity ?? 0.8, t.instrument, t.volume);
+          withTuning(trackTuning(t), () => playNote(n.stringIndex, n.fret, Math.min(1.2, Math.max(0.25, (n.duration || 1) * (tempoMapRef.current.liveSpb || 0.5))), n.velocity ?? 0.8, t.instrument, t.volume));
         }
       });
     });
@@ -4023,23 +4040,25 @@ setPositionModeValue(null);
   // = +1; the high strings keep their numbers). Notes left without a string or past the last fret are removed (after
   // asking). Frets are kept, so the notes sound like they would if you retuned the instrument.
   const changeSetup = (next, shift = 0) => {
-    const tuningNext = next.tuning || getTuning();
+    // This changes the MAIN set-up: only tracks that follow it (no set-up of their own) are remapped.
+    const base = mainSetupRef.current;
+    const tuningNext = next.tuning || base.tuning;
     const n = tuningNext.length;
-    const cur = getFretboardShape();
-    const frets = next.frets ?? cur.frets;
-    const dots = next.dots ?? cur.dots.filter(f => f <= frets);
-    const doubles = next.doubles ?? cur.doubles.filter(f => f <= frets);
+    const frets = next.frets ?? base.frets;
+    const dots = next.dots ?? base.dots.filter(f => f <= frets);
+    const doubles = next.doubles ?? base.doubles.filter(f => f <= frets);
     const gone = (x) => { const st = x.stringIndex + shift; return st < 0 || st >= n || x.fret > frets; };
     const fix = (x) => ({ ...x, stringIndex: x.stringIndex + shift, ...(x.slideTo != null ? { slideTo: Math.min(frets, x.slideTo) } : {}) });
     const remap = (list) => (list || []).filter(x => !gone(x)).map(fix);
-    const remapTrack = (t) => ({ ...t, notes: remap(t.notes), ...(t.phantom ? { phantom: remap(t.phantom) } : {}) });
+    const remapTrack = (t) => (t.setup ? t : { ...t, notes: remap(t.notes), ...(t.phantom ? { phantom: remap(t.phantom) } : {}) });
     let dropped = 0;
-    const count = (t) => { dropped += (t.notes || []).filter(gone).length + (t.phantom || []).filter(gone).length; };
+    const count = (t) => { if (!t.setup) dropped += (t.notes || []).filter(gone).length + (t.phantom || []).filter(gone).length; };
     tracksRef.current.forEach(count);
     songs.forEach(sg => (sg.snapshot?.tracks || []).forEach(count));
     if (dropped && !window.confirm(`${dropped} note${dropped === 1 ? ' is' : 's are'} on strings or frets that will no longer exist and will be removed. Continue?`)) return false;
     setTuning(tuningNext);
     setFretboard(frets, dots, doubles);
+    setMainSetupState({ tuning: tuningNext.slice(), frets, dots: dots.slice(), doubles: doubles.slice() });
     setTracksRaw(prev => { const out = prev.map(remapTrack); tracksRef.current = out; return out; });
     setSongs(prev => prev.map(sg => (sg.snapshot?.tracks ? { ...sg, snapshot: { ...sg.snapshot, tracks: sg.snapshot.tracks.map(remapTrack) } } : sg)));
     setStringColors(old => Array.from({ length: n }, (_, i) => old[i - shift] || '#ffffff'));
@@ -4049,10 +4068,42 @@ setPositionModeValue(null);
     setShapeState({ frets, dots, doubles });
     return true;
   };
+  // Put a set-up on the live fretboard / timeline (the active track's) without touching the saved main set-up.
+  const applyLiveSetup = (st) => {
+    setTuning(st.tuning, false);
+    setFretboard(st.frets, st.dots, st.doubles, false);
+    setTuningState(st.tuning.slice());
+    setShapeState({ frets: st.frets, dots: st.dots.slice(), doubles: st.doubles.slice() });
+    setStringColors(old => Array.from({ length: st.tuning.length }, (_, i) => old[i] || '#ffffff'));
+    setPosition(p => Math.max(0, Math.min(Math.max(0, st.frets - 4), p)));
+  };
+  // The live set-up always follows the active track: its own set-up, or the main one.
+  const liveSetupFor = activeTrack?.setup || mainSetup;
+  useEffect(() => {
+    const sh = getFretboardShape();
+    const same = JSON.stringify([getTuning(), sh.frets, sh.dots, sh.doubles]) === JSON.stringify([liveSetupFor.tuning, liveSetupFor.frets, liveSetupFor.dots, liveSetupFor.doubles]);
+    if (!same) applyLiveSetup(liveSetupFor);
+  });
+  // Give one track its own set-up (null = follow the main one). Notes keep their string / fret numbers.
+  const handleSetTrackSetup = (trackId, setup) => {
+    const t = tracksRef.current.find(x => x.id === trackId);
+    if (!t) return;
+    const next = setup ? { name: setup.name, tuning: setup.tuning.slice(), frets: setup.frets, dots: setup.dots.slice(), doubles: setup.doubles.slice() } : null;
+    const eff = next || mainSetupRef.current;
+    const n = eff.tuning.length;
+    const gone = (x) => x.stringIndex >= n || x.fret > eff.frets;
+    const dropped = [...(t.notes || []), ...(t.phantom || [])].filter(gone).length;
+    if (dropped && !window.confirm(`${dropped} note${dropped === 1 ? ' is' : 's are'} on strings or frets this set-up does not have and will be removed. Continue?`)) return;
+    const fix = (x) => (x.slideTo != null ? { ...x, slideTo: Math.min(eff.frets, x.slideTo) } : x);
+    const remap = (list) => (list || []).filter(x => !gone(x)).map(fix);
+    setTracksTracked(prev => prev.map(x => (x.id === trackId ? { ...x, setup: next, notes: remap(x.notes), ...(x.phantom ? { phantom: remap(x.phantom) } : {}) } : x)));
+    setSelectedNotes(new Set());
+  };
   const changeTuning = (nextTuning, shift = 0) => changeSetup({ tuning: nextTuning }, shift);
 
   const trackApi = {
     onSwitchTrack: switchTrack,
+    onSetTrackSetup: handleSetTrackSetup,
     onToggleMute: handleToggleMute,
     onToggleSolo: handleToggleSolo,
     onSetVolume: handleSetTrackVolume,
@@ -4340,7 +4391,7 @@ setPositionModeValue(null);
         <Timeline
           notes={notes}
           backgroundNotes={tracks.filter(t => t.id !== activeTrackId && t.visible !== false).flatMap(t =>
-            t.notes.map(n => ({ ...n, _trackColor: '#888', _trackOpacity: t.bgOpacity ?? 0.2 }))
+            t.notes.map(n => toLiveTuning(n, trackTuning(t))).filter(Boolean).map(n => ({ ...n, _trackColor: '#888', _trackOpacity: t.bgOpacity ?? 0.2 }))
           )}
           setNotes={setNotes}
           saveSnapshot={saveSnapshot}
@@ -4612,8 +4663,8 @@ setPositionModeValue(null);
           openScroll={openScroll}
           onOpenScrollChange={(v) => { setOpenScroll(v); try { localStorage.setItem('guitar-roll-open-scroll', String(v)); } catch { /* ignore */ } }}
           showFretNumbers={showFretNumbers}
-          tuning={tuning}
-          fretShape={shape}
+          tuning={mainSetup.tuning}
+          fretShape={{ frets: mainSetup.frets, dots: mainSetup.dots, doubles: mainSetup.doubles }}
           onTuningChange={changeTuning}
           onSetupChange={changeSetup}
           flatNames={flatNames}

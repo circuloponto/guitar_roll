@@ -14,7 +14,7 @@ const GROUP_H = 44;
 const RULER_H = 22;
 const SECTION_H = 22;
 const TOP_H = RULER_H + SECTION_H;
-import { OPEN_STRING_MIDI as OPEN } from '../utils/pitchMap';
+import { trackTuning } from '../utils/pitchMap';
 
 // Arrangement: one horizontal lane per track, like Ableton's arrangement view. The header on the
 // left holds the track's controls and its lane on the right shows its notes (or waveform) on the
@@ -24,7 +24,7 @@ export default function Arrangement({
   loop, loopStart, loopEnd, selectedBeat, currentBeat, playing, onSelectBeat,
   // everything the Tracks window can do (the same handlers it gets)
   selectedTrackIds = new Set(), onSelectTrack, onToggleMute, onToggleSolo, onSetVolume, onToggleVisible, onSetBgOpacity,
-  onSetTrackScheme, sessionSchemes, onAddTrack, onDeleteTrack, onDuplicateTrack, onReorderTracks, onRenameTrack,
+  onSetTrackScheme, onSetTrackSetup, sessionSchemes, onAddTrack, onDeleteTrack, onDuplicateTrack, onReorderTracks, onRenameTrack,
   onToggleTrackGroup, onTrackGroupFlag, onTrackGroupSet, onRenameTrackGroup, onSetTrackGroupColour, onRemoveTrackGroup, onGroupTracks, onUngroupTracks,
   onTranscribe, onLearn, onToggleHeat, heatTracks, onTogglePhantomShow, onTogglePhantomEdit, onLoadAudio, missingAudioIds, onRemoveAudio, onSetAudioOptions,
   onNudgeBpm, onDetectTempo, bpm, onAutoSync, onClearSyncPoints,
@@ -303,7 +303,8 @@ export default function Arrangement({
         return;
       }
       if (!track.notes.length) return;
-      const pitches = track.notes.map(n => OPEN[n.stringIndex] + n.fret);
+      const tun = trackTuning(track);
+      const pitches = track.notes.map(n => tun[n.stringIndex] + n.fret);
       const lo = Math.min(...pitches), hi = Math.max(...pitches, lo + 1);
       g.fillStyle = colour; g.globalAlpha = 0.95 * dim;
       track.notes.forEach((n, k) => {
@@ -634,7 +635,7 @@ export default function Arrangement({
             <TrackControls
               track={optsTrack} isActive={optsTrack.id === activeTrackId}
               onToggleMute={onToggleMute} onToggleSolo={onToggleSolo} onSetVolume={onSetVolume}
-              onToggleVisible={onToggleVisible} onSetBgOpacity={onSetBgOpacity} onSetTrackScheme={onSetTrackScheme}
+              onToggleVisible={onToggleVisible} onSetBgOpacity={onSetBgOpacity} onSetTrackScheme={onSetTrackScheme} onSetTrackSetup={onSetTrackSetup}
               sessionSchemes={sessionSchemes} missingAudioIds={missingAudioIds} onLoadAudio={onLoadAudio}
               onSetAudioOptions={onSetAudioOptions} onNudgeBpm={onNudgeBpm} onDetectTempo={onDetectTempo} bpm={bpm}
               onAutoSync={onAutoSync} onClearSyncPoints={onClearSyncPoints}

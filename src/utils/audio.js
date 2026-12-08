@@ -31,8 +31,15 @@ function getMasterOut() {
   return masterOut;
 }
 
+// A track with its own set-up is played with that tuning: wrap the call in withTuning(tuning, () => playNoteAtTime(...)).
+let tuningOverride = null;
+export function withTuning(tuning, fn) {
+  const prev = tuningOverride;
+  tuningOverride = tuning || null;
+  try { return fn(); } finally { tuningOverride = prev; }
+}
 export function getNoteFrequency(stringIndex, fret) {
-  return 440 * Math.pow(2, (OPEN_STRING_MIDI[stringIndex] + fret - 69) / 12);
+  return 440 * Math.pow(2, ((tuningOverride || OPEN_STRING_MIDI)[stringIndex] + fret - 69) / 12);
 }
 
 import { displayName } from './noteNames';

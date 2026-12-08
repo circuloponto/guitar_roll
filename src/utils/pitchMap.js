@@ -65,20 +65,25 @@ function rebuildPitchList() {
 rebuildPitchList();
 
 // Change the number of frets and the inlay dots.
-export function setFretboard(frets, dots, doubles) {
+export function setFretboard(frets, dots, doubles, persist = true) {
   setFretboardShape(frets, dots, doubles);
   TOTAL_FRETS = NUM_FRETS + 1; MAX_POSITION = Math.max(0, NUM_FRETS - 4);
   rebuildPitchList();
-  try { localStorage.setItem('guitar-roll-fretboard', JSON.stringify({ frets, dots, doubles })); } catch { /* ignore */ }
+  if (persist) { try { localStorage.setItem('guitar-roll-fretboard', JSON.stringify({ frets, dots, doubles })); } catch { /* ignore */ } }
 }
 
 // Change the tuning (MIDI numbers, lowest string first); the number of strings follows its length.
-export function setTuning(next) {
+export function setTuning(next, persist = true) {
   OPEN_STRING_MIDI.splice(0, OPEN_STRING_MIDI.length, ...next);
   setNumStrings(OPEN_STRING_MIDI.length);
   rebuildPitchList();
-  try { localStorage.setItem('guitar-roll-tuning', JSON.stringify(OPEN_STRING_MIDI)); } catch { /* ignore */ }
+  if (persist) { try { localStorage.setItem('guitar-roll-tuning', JSON.stringify(OPEN_STRING_MIDI)); } catch { /* ignore */ } }
 }
+
+// The main set-up's tuning (tracks without their own set-up follow it). The live OPEN_STRING_MIDI is the ACTIVE track's.
+let MAIN_TUNING = OPEN_STRING_MIDI.slice();
+export const setMainTuning = (t) => { MAIN_TUNING = t.slice(); };
+export const trackTuning = (track) => (track && track.setup && track.setup.tuning) || MAIN_TUNING;
 
 export function midiToPitchRow(midi) {
   return midiToRowMap.get(midi) ?? -1;

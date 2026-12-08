@@ -1,8 +1,10 @@
 import { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import NumField from './NumField';
 import Marquee from './Marquee';
 import { Eye, EyeOff } from 'lucide-react';
 import { listColorSchemes } from '../utils/storage';
+import { listSetups, sameSetup } from '../utils/setups';
 import SchemeEditorModal from './SchemeEditorModal';
 
 // Pieces of the track UI shared by the Tracks window and the Arrangement, so a track offers the
@@ -20,7 +22,7 @@ function pickAudio(onLoadAudio, trackId) {
 // sync points.
 export function TrackControls({
   track, isActive,
-  onToggleMute, onToggleSolo, onSetVolume, onToggleVisible, onSetBgOpacity, onSetTrackScheme, sessionSchemes = {},
+  onToggleMute, onToggleSolo, onSetVolume, onToggleVisible, onSetBgOpacity, onSetTrackScheme, onSetTrackSetup, sessionSchemes = {},
   missingAudioIds, onLoadAudio, onSetAudioOptions, onNudgeBpm, onDetectTempo, bpm, onAutoSync, onClearSyncPoints,
 }) {
   const [newSchemeForTrack, setNewSchemeForTrack] = useState(null);
@@ -103,6 +105,30 @@ export function TrackControls({
           </select>
         </div>
       )}
+
+      {onSetTrackSetup && track.type !== 'audio' && (() => {
+        const all = listSetups();
+        const cur = track.setup ? all.find(x => sameSetup(x, track.setup)) : null;
+        return (
+          <div className="track-slider-group">
+            <label className="track-slider-label" title="The strings and frets this track uses. Tracks without one follow the main set-up (Settings > Fretboard)">Set-up</label>
+            <select
+              className="track-scheme-select"
+              value={track.setup ? (cur ? cur.id : '__custom__') : ''}
+              onChange={(e) => {
+                const v = e.target.value;
+                if (v === '__custom__') return;
+                onSetTrackSetup(track.id, v ? all.find(x => x.id === v) : null);
+              }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <option value="">Main set-up</option>
+              {track.setup && !cur && <option value="__custom__">{track.setup.name || 'Custom'}</option>}
+              {all.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}
+            </select>
+          </div>
+        );
+      })()}
 
       {track.type === 'audio' && track.audioFileName ? (
         <div className="track-slider-group track-audio-group">
@@ -223,7 +249,7 @@ export function TrackMenu({
     };
   }, [menu, onClose]);
   if (!menu) return null;
-  return (
+  return createPortal(
 (() => {
   const stop = (e) => e.stopPropagation();
   const close = onClose;
@@ -323,6 +349,7 @@ export function TrackMenu({
       <button className="tab-context-menu-item danger" onClick={() => { onAskDelete(t); close(); }}>{selCount > 1 ? `Delete ${selCount} tracks` : 'Delete track'}</button>
     </div>
   );
-})()
+})(),
+    document.body,
   );
 }

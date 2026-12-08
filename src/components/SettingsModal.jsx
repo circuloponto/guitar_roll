@@ -1156,7 +1156,8 @@ export default function SettingsModal({ appState, onApplyState, onClose, onHotke
               ))}
             </div>
 
-            <span className="settings-sublabel">Fretboard set-ups</span>
+            <span className="settings-sublabel">Main set-up</span>
+            <p className="settings-desc">The set-up you pick here is your main one: new tracks, tabs and sessions start with it, and so do tracks that have no set-up of their own. Give a single track a different set-up in its track options.</p>
             <SetupsPanel tuning={tuning} shape={fretShape} onSetupChange={onSetupChange} />
 
             <span className="settings-sublabel">Display</span>
