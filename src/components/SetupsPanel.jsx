@@ -93,7 +93,7 @@ export default function SetupsPanel({ tuning, shape, onSetupChange }) {
             <TuningEditor tuning={draft.tuning} onChange={(t) => setDraft({ ...draft, tuning: t })} />
             <ShapeEditor frets={draft.frets} dots={draft.dots} doubles={draft.doubles} onChange={(frets, dots, doubles) => setDraft({ ...draft, frets, dots, doubles })} />
             <div className="tuning-btns setup-dialog-btns">
-              <button className="settings-btn setup-primary" onClick={saveDraft} title="Save this set-up and use it now">Save &amp; use</button>
+              <button className="settings-btn setup-primary" onClick={saveDraft} title="Save this set-up and use it now">Save</button>
               <button className="settings-btn" onClick={() => setDraft(null)}>Cancel</button>
               {draft.id && <button className="settings-btn" style={{ marginLeft: 'auto' }} onClick={remove}>Delete</button>}
             </div>
