@@ -11,8 +11,10 @@
    MIT, see THIRD_PARTY_NOTICES.md); only the colours are ours. */
 .ubxe {
   --button-size: 22px;
-  width: 258px;
-  flex-shrink: 0;
+  width: 100%;
+  max-width: 340px;
+  min-width: 0;
+  flex-shrink: 1;
   font-family: var(--sans); font-size: 12px;
   color: var(--accent-hi);            /* the channel colour: slider thumbs, select text */
   cursor: default;
@@ -150,3 +152,6 @@
 .ub-big-btns { display: flex; gap: 6px; }
 .ub-big-btns button { height: 28px; padding: 0 14px; }
 .ub-big-btns .ub-big-ok { flex: 1; margin-left: 24px; }
+
+.ub-body { min-width: 0; }
+.ubxe .selectRow > :last-child { min-width: 0; }
