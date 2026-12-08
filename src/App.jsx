@@ -4618,7 +4618,7 @@ setPositionModeValue(null);
       {showSettings && (
         <SettingsModal
           appState={{
-            tracks, bpm, loop, loopStart, loopEnd,
+            tracks, bpm, swing, loop, loopStart, loopEnd,
             stringColors, synesthesia, sessionScheme, sessionSchemes,
             projectName, subdivisions, metronome, barSubdivisions, timeSignature, markers,
             songs: songsWithLive(), songGroups, activeSongId, trackGroups,
