@@ -200,6 +200,9 @@ export default function Dock({ menu, tracks, fretboard, timeline, sync, arrangem
     return () => { window.removeEventListener('guitar-roll-layout-free', goFree); window.removeEventListener('guitar-roll-layout-tile', goTile); };
   }, [goFree, goTile]);
   const [presetsVersion, setPresetsVersion] = useState(0);
+  // the layout last chosen from the Layouts list (shown with a check mark)
+  const [curLayout, setCurLayoutState] = useState(() => { try { return localStorage.getItem('guitar-roll-current-layout') || ''; } catch { return ''; } });
+  const setCurLayout = (v) => { setCurLayoutState(v); try { localStorage.setItem('guitar-roll-current-layout', v); } catch { /* ignore */ } };
   useEffect(() => {
     const on = () => setPresetsVersion(v => v + 1);
     window.addEventListener('guitar-roll-presets-changed', on);
@@ -494,21 +497,23 @@ export default function Dock({ menu, tracks, fretboard, timeline, sync, arrangem
                   )}
                   {id === 'menu' && !minimized && (
                     <select
-                      className="dock-reset dock-layouts" value="" title="Switch to a saved layout"
+                      className="dock-reset dock-layouts" value={curLayout === '__default' || listLayoutPresets().some(x => x.id === curLayout) ? curLayout : ''} title="Switch to a saved layout"
                       key={presetsVersion}
                       onChange={(e) => {
                         const v = e.target.value;
+                        if (!v) return;
+                        setCurLayout(v);
                         if (v === '__default') resetLayout();
                         else { const pr = listLayoutPresets().find(x => x.id === v); if (pr) applyLayoutBundle(pr.bundle); }
                       }}
                     >
                       <option value="">Layouts</option>
-                      <option value="__default">{getDefaultLayout() ? 'My default layout' : 'Default layout'}</option>
-                      {listLayoutPresets().map(pr => <option key={pr.id} value={pr.id}>{pr.name}</option>)}
+                      <option value="__default">{curLayout === '__default' ? '✓ ' : ''}{getDefaultLayout() ? 'My default layout' : 'Default layout'}</option>
+                      {listLayoutPresets().map(pr => <option key={pr.id} value={pr.id}>{curLayout === pr.id ? '✓ ' : ''}{pr.name}</option>)}
                     </select>
                   )}
                   {id === 'menu' && !minimized && (
-                    <button className="dock-reset" onClick={resetLayout} title="Restore the default layout">
+                    <button className="dock-reset" onClick={() => { setCurLayout('__default'); resetLayout(); }} title="Restore the default layout">
                       Reset layout
                     </button>
                   )}
