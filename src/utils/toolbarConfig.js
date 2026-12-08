@@ -3,7 +3,6 @@ const KEY = 'guitar-roll-toolbar';
 
 // Every control that can sit in the toolbar, in the default order. `off: true` = hidden by default.
 export const TOOLBAR_ITEMS = [
-  { id: 'menus', label: 'File / Edit / Prefs menus' },
   { id: 'name', label: 'Project name' },
   { id: 'play', label: 'Play / Stop' },
   { id: 'loop', label: 'Loop' },
@@ -31,20 +30,18 @@ const IDS = TOOLBAR_ITEMS.map(i => i.id);
 export function defaultToolbar() {
   const hidden = {};
   TOOLBAR_ITEMS.forEach(i => { if (i.off) hidden[i.id] = true; });
-  return { order: [...IDS], hidden, size: 'normal' };
+  return { order: [...IDS], hidden, size: 'normal', m: 1 };
 }
 
 // A saved config merged with the current item list (items added later show up at the end).
 function mergeSaved(s, d) {
-  const had = Array.isArray(s.order) && s.order.includes('menus');
   const order = (Array.isArray(s.order) ? s.order : []).filter(id => IDS.includes(id));
-  if (!had) order.unshift('menus'); // the File / Edit / Prefs menus go first
   IDS.forEach(id => { if (!order.includes(id)) order.push(id); });
   const hidden = {};
   IDS.forEach(id => { hidden[id] = id in (s.hidden || {}) ? !!s.hidden[id] : !!d.hidden[id]; });
-  // one-time: older toolbars move New / Import MIDI / Settings into the menus
-  if (!had) { hidden.new = true; hidden.importMidi = true; hidden.settings = true; }
-  return { order, hidden, size: TOOLBAR_SIZES[s.size] ? s.size : 'normal' };
+  // one-time: New / Import MIDI / Settings now live in the File / Edit / Prefs menus in the top-left corner
+  if (!s.m) { hidden.new = true; hidden.importMidi = true; hidden.settings = true; }
+  return { order, hidden, size: TOOLBAR_SIZES[s.size] ? s.size : 'normal', m: 1 };
 }
 
 export const normalizeToolbar = (s) => mergeSaved(s, defaultToolbar());

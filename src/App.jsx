@@ -3745,23 +3745,6 @@ setPositionModeValue(null);
         />
 </span>
     ),
-    menus: (
-      <MenuBar menus={[
-        { id: 'file', label: 'File', icon: MENU_ICONS.file, items: [
-          { label: 'New session', onClick: handleNewSession },
-          { label: 'Import MIDI…', onClick: handlePickMidi },
-        ] },
-        { id: 'edit', label: 'Edit', icon: MENU_ICONS.edit, items: [
-          { label: 'Undo', hint: 'Ctrl+Z', onClick: undo },
-          { label: 'Redo', hint: 'Ctrl+Y', onClick: redo },
-        ] },
-        { id: 'prefs', label: 'Preferences', icon: MENU_ICONS.prefs, items: [
-          { label: 'Settings…', onClick: () => { setSettingsTab(null); setShowSettings(true); } },
-          { label: 'Shortcuts…', onClick: () => { setSettingsTab('shortcuts'); setShowSettings(true); } },
-          { label: 'Customize toolbar…', onClick: () => { setSettingsTab('toolbar'); setShowSettings(true); } },
-        ] },
-      ]} />
-    ),
     new: (
 <button
           className="tool-btn"
@@ -3997,6 +3980,24 @@ setPositionModeValue(null);
     ),
   };
 
+  const menuBarNode = (
+      <MenuBar menus={[
+        { id: 'file', label: 'File', icon: MENU_ICONS.file, items: [
+          { label: 'New session', onClick: handleNewSession },
+          { label: 'Import MIDI…', onClick: handlePickMidi },
+        ] },
+        { id: 'edit', label: 'Edit', icon: MENU_ICONS.edit, items: [
+          { label: 'Undo', hint: 'Ctrl+Z', onClick: undo },
+          { label: 'Redo', hint: 'Ctrl+Y', onClick: redo },
+        ] },
+        { id: 'prefs', label: 'Preferences', icon: MENU_ICONS.prefs, items: [
+          { label: 'Settings…', onClick: () => { setSettingsTab(null); setShowSettings(true); } },
+          { label: 'Shortcuts…', onClick: () => { setSettingsTab('shortcuts'); setShowSettings(true); } },
+          { label: 'Customize toolbar…', onClick: () => { setSettingsTab('toolbar'); setShowSettings(true); } },
+        ] },
+      ]} />
+  );
+
   const songTabsNode = (
       <SongTabs
         songs={songs}
@@ -4141,7 +4142,10 @@ setPositionModeValue(null);
 
   return (
     <div className="app">
-      <div className="song-strip">{songTabsNode}</div>
+      <div className="app-topbar">
+        {menuBarNode}
+        <div className="song-strip">{songTabsNode}</div>
+      </div>
       <Dock
       menu={(
       <div

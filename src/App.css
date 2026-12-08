@@ -4020,3 +4020,6 @@ html[data-piano-size='hidden'] .piano-key-label { display: none; }
 .menubar { display: inline-flex; align-items: center; gap: 4px; }
 .menubar-btn { padding: 0 8px; display: inline-flex; align-items: center; justify-content: center; }
 .menubar-btn.active { background: var(--accent); color: #fff; }
+.app-topbar { flex-shrink: 0; display: flex; align-items: center; gap: 8px; padding-left: 8px; }
+.app-topbar .song-strip { flex: 1; min-width: 0; }
+.app-topbar .menubar { flex-shrink: 0; }
