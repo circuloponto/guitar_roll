@@ -3,7 +3,6 @@
 // modifiers: { ctrl, shift, alt } — optional
 
 const DEFAULT_HOTKEYS = {
-  noteJump: { label: 'Note Jump', description: 'Toggle note-jump navigation', key: 'n' },
   freeMode: { label: 'Free Mode', description: 'Toggle free (unsnapped) mode', key: 'f' },
   durationMode: { label: 'Duration Mode', description: 'Hold to change note lengths on the fretboard', key: 'l' },
   moveMode: { label: 'Move Mode', description: 'Hold to move notes along the beats on the fretboard', key: 'm' },
@@ -103,6 +102,8 @@ export function loadHotkeys() {
       if (parsed.zoomWheel && parsed.verticalZoomWheel && m(parsed.zoomWheel) === '{"ctrl":true,"shift":true}' && m(parsed.verticalZoomWheel) === '{"ctrl":true}') {
         parsed.zoomWheel = defaults.zoomWheel; parsed.verticalZoomWheel = defaults.verticalZoomWheel;
       }
+      // Drop shortcuts that no longer exist (removed features) so they don't show up or cause conflicts.
+      for (const id of Object.keys(parsed)) if (!(id in defaults)) delete parsed[id];
       return { ...defaults, ...parsed };
     }
   } catch {}
@@ -182,7 +183,7 @@ export function formatHotkey(hotkey) {
 
 // Editable hotkey IDs (ones users can change)
 export const EDITABLE_HOTKEYS = [
-  'noteJump', 'freeMode', 'durationMode', 'moveMode', 'adjacentMode',
+  'freeMode', 'durationMode', 'moveMode', 'adjacentMode',
   'deleteNotes', 'toggleGhost', 'bendUp', 'bendDown', 'toggleSlide', 'soloTrack', 'muteTrack', 'groupTracks', 'ungroupTracks', 'soloGroup', 'muteGroup', 'voiceLeading',
   'prevMarker', 'nextMarker', 'playStop', 'returnToStart', 'prevBeat', 'nextBeat',
   'jumpPrevNote', 'jumpNextNote',
