@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useMemo, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import '../ultraboxEditor.css';
 import { getAllInstruments, playNote } from '../utils/audio';
 import { getNoteBuffer } from '../utils/ultrabox';
@@ -79,7 +80,34 @@ function SecBtn({ kind, small, onClick, title }) {
   return <button className={`b-${kind}${small ? ' b-small' : ''}`} onClick={onClick} title={title} aria-label={title} />;
 }
 
-function Bars({ values, max, onChange, label }) {
+// a larger window for editing one graph (harmonics, spectrum, EQ), like UltraBox's "+" window
+let bigClip = null; // { kind, values }
+function BigEditor({ title, kind, getValues, setValues, onPlay, onClose, children }) {
+  const [msg, setMsg] = useState('');
+  useEffect(() => {
+    const key = (e) => { if (e.key === 'Escape' || e.key === 'Enter') { e.stopPropagation(); onClose(); } };
+    window.addEventListener('keydown', key, true);
+    return () => window.removeEventListener('keydown', key, true);
+  }, [onClose]);
+  return createPortal(
+    <div className="ub-big-overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }} onClick={(e) => e.stopPropagation()}>
+      <div className="ub-big ubxe" onKeyDown={keepKeys}>
+        <button className="ub-big-x" onClick={onClose} title="Close" aria-label="Close">✕</button>
+        <h3>{title}</h3>
+        <button className="ub-big-play" onClick={onPlay}>▶ Play</button>
+        <div className="ub-big-graph">{children}</div>
+        <div className="ub-big-btns">
+          {getValues && <button onClick={() => { bigClip = { kind, values: getValues() }; setMsg('Copied'); }}>{msg === 'Copied' ? 'Copied' : 'Copy'}</button>}
+          {setValues && <button onClick={() => { if (bigClip && bigClip.kind === kind) { setValues(bigClip.values); setMsg('Pasted'); } else setMsg('Nothing to paste'); }}>{msg === 'Pasted' || msg === 'Nothing to paste' ? msg : 'Paste'}</button>}
+          <button className="ub-big-ok" onClick={onClose}>✓ Okay</button>
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+function Bars({ values, max, onChange, label, tall }) {
   const ref = useRef(null);
   const setFrom = (e) => {
     const r = ref.current.getBoundingClientRect();
@@ -98,7 +126,7 @@ function Bars({ values, max, onChange, label }) {
   return (
     <div className="ub-bars-wrap">
       {label && <span className="ub-ctl-name">{label}</span>}
-      <div className="ub-bars" ref={ref} onPointerDown={down}>
+      <div className={`ub-bars${tall ? ' ub-bars-tall' : ''}`} ref={ref} onPointerDown={down}>
         {values.map((v, i) => <div key={i} className="ub-bar"><div style={{ height: `${(v / max) * 100}%` }} /></div>)}
       </div>
     </div>
@@ -459,6 +487,7 @@ export default function UltraboxEditor({ currentInstrument, onInstrumentChange }
   const [openEnv, setOpenEnv] = useState(false);
   const [openUnison, setOpenUnison] = useState(false);
   const [eqSel, setEqSel] = useState(null);
+  const [big, setBig] = useState(null); // 'harmonics' | 'spectrum' | 'eq'
   const [noteSel, setNoteSel] = useState(null);
 
   const header = (
@@ -591,6 +620,7 @@ export default function UltraboxEditor({ currentInstrument, onInstrumentChange }
                 </span>
                 <FilterGraph inst={inst} C={C} kind="eq" update={update} sel={eqSel} setSel={setEqSel} />
               </div>
+              <div className="selectRow" style={{ justifyContent: 'flex-end' }}><button className="plusbtn ub-expand" title="Open a larger EQ editor" onClick={() => setBig('eq')}>Larger view</button></div>
               {eqSel != null && eqSel < inst.eqFilter.controlPointCount && (
                 <Row label="Point:">
                   <Sel value={inst.eqFilter.controlPoints[eqSel].type} options={FILTER_TYPES} onChange={(v) => update(() => { inst.eqFilter.controlPoints[eqSel].type = Number(v); })} />
@@ -636,13 +666,13 @@ export default function UltraboxEditor({ currentInstrument, onInstrumentChange }
             </Row>
           )}
           {type === 3 && (
-            <Row label="Spectrum:" className="graphtall">
+            <Row label="Spectrum:" className="graphtall" tipExtra={<button className="plusbtn" title="Open a larger editor" onClick={() => setBig('spectrum')}>+</button>}>
               <Bars values={Array.from(inst.spectrumWave.spectrum).slice(0, C.spectrumControlPoints)} max={C.spectrumMax}
                 onChange={(i, v) => update(() => { inst.spectrumWave.spectrum[i] = v; })} />
             </Row>
           )}
           {(type === 5 || type === 7) && (
-            <Row label="Harmonics:" className="graphtall">
+            <Row label="Harmonics:" className="graphtall" tipExtra={<button className="plusbtn" title="Open a larger editor" onClick={() => setBig('harmonics')}>+</button>}>
               <Bars values={Array.from(inst.harmonicsWave.harmonics).slice(0, C.harmonicsControlPoints)} max={C.harmonicsMax}
                 onChange={(i, v) => update(() => { inst.harmonicsWave.harmonics[i] = v; })} />
             </Row>
@@ -905,6 +935,28 @@ export default function UltraboxEditor({ currentInstrument, onInstrumentChange }
           ))}
         </div>
       </div>
+      {big && (() => {
+        const hv = () => Array.from(inst.harmonicsWave.harmonics).slice(0, C.harmonicsControlPoints);
+        const sv = () => Array.from(inst.spectrumWave.spectrum).slice(0, C.spectrumControlPoints);
+        if (big === 'harmonics') return (
+          <BigEditor title="Edit Harmonics Instrument" kind="harmonics" onPlay={preview} onClose={() => setBig(null)}
+            getValues={hv} setValues={(v) => update(() => { v.forEach((x, i) => { inst.harmonicsWave.harmonics[i] = x; }); })}>
+            <Bars tall values={hv()} max={C.harmonicsMax} onChange={(i, v) => update(() => { inst.harmonicsWave.harmonics[i] = v; })} />
+          </BigEditor>
+        );
+        if (big === 'spectrum') return (
+          <BigEditor title="Edit Spectrum Instrument" kind="spectrum" onPlay={preview} onClose={() => setBig(null)}
+            getValues={sv} setValues={(v) => update(() => { v.forEach((x, i) => { inst.spectrumWave.spectrum[i] = x; }); })}>
+            <Bars tall values={sv()} max={C.spectrumMax} onChange={(i, v) => update(() => { inst.spectrumWave.spectrum[i] = v; })} />
+          </BigEditor>
+        );
+        return (
+          <BigEditor title="Edit EQ Filter" kind="eq" onPlay={preview} onClose={() => setBig(null)}>
+            <div className="ub-big-eq"><FilterGraph inst={inst} C={C} kind="eq" update={update} sel={eqSel} setSel={setEqSel} /></div>
+            <p className="hint">Drag a point to move it, double-click to add one, right-click a point to remove it.</p>
+          </BigEditor>
+        );
+      })()}
     </div>
   );
 }

@@ -10,10 +10,10 @@
 /* The UltraBox instrument panel. Sizes, spacing, widgets and fonts are UltraBox's own (its stylesheet,
    MIT, see THIRD_PARTY_NOTICES.md); only the colours are ours. */
 .ubxe {
-  --button-size: 26px;
+  --button-size: 22px;
   width: 258px;
   flex-shrink: 0;
-  font: 13px Times, 'Times New Roman', serif;
+  font-family: var(--sans); font-size: 12px;
   color: var(--accent-hi);            /* the channel colour: slider thumbs, select text */
   cursor: default;
   user-select: none;
@@ -21,7 +21,7 @@
 .ubxe * { box-sizing: border-box; }
 .ubxe .editor-controls { flex-shrink: 0; display: flex; flex-direction: column; }
 .ubxe .ubxe-title { padding: 3px 0; max-width: 15em; text-align: center; color: var(--soft); margin: 0 auto 2px; }
-.ubxe .selectRow, .ubxe .instrumentCopyPasteRow { margin: 2px 0; height: var(--button-size); display: flex; flex-direction: row; align-items: center; justify-content: space-between; }
+.ubxe .selectRow, .ubxe .instrumentCopyPasteRow { margin: 1px 0; height: var(--button-size); display: flex; flex-direction: row; align-items: center; justify-content: space-between; }
 .ubxe .selectRow > :last-child { width: 62.5%; flex-shrink: 0; }
 .ubxe .tip { cursor: help; color: var(--soft); text-decoration: none; }
 .ubxe .selectContainer { position: relative; }
@@ -128,3 +128,25 @@
   .ubxe.editor-controls { display: block; width: 100%; flex: 1 1 auto; height: 100%; column-width: 258px; column-gap: 20px; column-fill: auto; }
 }
 .ub-head .ub-scope { width: 150px; height: 30px; border-radius: 6px; }
+
+/* graphs (harmonics, spectrum, drawn wave) fill their row; they used to collapse to nothing */
+.ubxe .graphtall > :last-child { height: 56px; }
+.ubxe .ctlwrap > .ub-bars-wrap { flex: 1; min-width: 0; height: 100%; }
+.ubxe .ub-bars-wrap .ub-bars, .ubxe .ub-bars-wrap .ub-wave { height: 100%; }
+.ubxe .ub-bars { padding: 2px; gap: 1px; box-sizing: border-box; }
+.ubxe .ub-ctl-name { display: none; }
+.ubxe .ub-expand { width: auto; max-width: none; padding: 0 8px; font-size: 11px; }
+
+/* the larger editing window */
+.ub-big-overlay { position: fixed; inset: 0; z-index: 100002; background: rgba(5, 5, 6, 0.6); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.ub-big { position: relative; width: min(560px, 100%); padding: 16px 18px; background: var(--frame); border: 1px solid var(--hairline); border-radius: 12px; box-shadow: var(--shadow-modal); display: flex; flex-direction: column; gap: 10px; font-size: 13px; }
+.ub-big h3 { margin: 0; text-align: center; font-size: 16px; font-weight: 500; color: var(--fg); }
+.ub-big .ub-big-x { position: absolute; right: 10px; top: 10px; width: 26px; height: 26px; padding: 0; }
+.ub-big-play { align-self: center; width: 60%; }
+.ub-big-graph { min-width: 0; }
+.ub-big .ub-bars-wrap { width: 100%; }
+.ub-big .ub-bars.ub-bars-tall { height: 220px; }
+.ub-big .filterEditor, .ub-big-eq .filterEditor { height: 220px; }
+.ub-big-btns { display: flex; gap: 6px; }
+.ub-big-btns button { height: 28px; padding: 0 14px; }
+.ub-big-btns .ub-big-ok { flex: 1; margin-left: 24px; }
