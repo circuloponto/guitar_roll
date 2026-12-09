@@ -75,8 +75,9 @@ export function getSessionState(appState) {
     globalScheme: appState.sessionScheme || null,
     sessionSchemes: getSessionSchemes(appState),
     synthPresets: loadCustomPresets(),
-    tuning: getTuning(),
-    fretboard: getFretboardShape(),
+    // The MAIN set-up (tracks without their own follow it), not whatever the open track happens to show.
+    tuning: appState.mainSetup ? appState.mainSetup.tuning.slice() : getTuning(),
+    fretboard: appState.mainSetup ? { frets: appState.mainSetup.frets, dots: appState.mainSetup.dots.slice(), doubles: appState.mainSetup.doubles.slice() } : getFretboardShape(),
   };
 }
 

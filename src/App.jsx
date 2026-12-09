@@ -806,8 +806,13 @@ function App() {
     if (data.loopStart !== undefined) setLoopStart(data.loopStart);
     if (data.loopEnd !== undefined) setLoopEnd(data.loopEnd);
     if (Array.isArray(data.tuning) && data.tuning.length >= 1 && data.tuning.length <= 12 && data.tuning.every(v => Number.isInteger(v))) {
-      setTuning(data.tuning); setTuningState(data.tuning.slice());
-      setMainSetupState(m => ({ ...m, tuning: data.tuning.slice() }));
+      let tun = data.tuning.slice();
+      // Older saves stored the open track's tuning here (e.g. a 4-string bass) even though other tracks use more strings: widen it so their notes stay playable.
+      const used = [...(data.tracks || []), ...(data.songs || []).flatMap(s => s.snapshot?.tracks || [])]
+        .filter(t => t && !t.setup).reduce((m, t) => (t.notes || []).reduce((mm, n) => Math.max(mm, n.stringIndex ?? 0), m), -1);
+      if (used >= tun.length) { const std = [28, 33, 38, 43, 47, 52, 57, 62, 67, 71, 76, 81]; tun = (used >= 5 && used < 6 ? [40, 45, 50, 55, 59, 64] : tun.concat(std.slice(tun.length, used + 1))); }
+      setTuning(tun); setTuningState(tun.slice());
+      setMainSetupState(m => ({ ...m, tuning: tun.slice() }));
     }
     if (data.fretboard && Number.isInteger(data.fretboard.frets) && data.fretboard.frets >= 5 && data.fretboard.frets <= 48 && Array.isArray(data.fretboard.dots)) {
       setFretboard(data.fretboard.frets, data.fretboard.dots, Array.isArray(data.fretboard.doubles) ? data.fretboard.doubles : []);
@@ -906,14 +911,14 @@ function App() {
   useEffect(() => {
     const t = setTimeout(() => {
       writeStateToUrl(getSessionState({
-        tracks, bpm, swing, loop, loopStart, loopEnd,
+        mainSetup, tracks, bpm, swing, loop, loopStart, loopEnd,
         stringColors, synesthesia, sessionScheme, sessionSchemes,
         projectName, subdivisions, rhythmUnit, rhythmMult, metronome, barSubdivisions, timeSignature, markers,
         songs: songsWithLive(), songGroups, activeSongId, trackGroups,
       }));
     }, 400);
     return () => clearTimeout(t);
-  }, [tracks, bpm, swing, loop, loopStart, loopEnd, stringColors, synesthesia, sessionScheme, sessionSchemes, projectName, subdivisions, rhythmUnit, rhythmMult, metronome, barSubdivisions, timeSignature, markers, songs, songGroups, activeSongId, trackGroups]);
+  }, [mainSetup, tracks, bpm, swing, loop, loopStart, loopEnd, stringColors, synesthesia, sessionScheme, sessionSchemes, projectName, subdivisions, rhythmUnit, rhythmMult, metronome, barSubdivisions, timeSignature, markers, songs, songGroups, activeSongId, trackGroups]);
 
   // Autosave toggle
   const [autoSave, setAutoSave] = useState(() => {
@@ -928,6 +933,7 @@ function App() {
     if (!autoSave) return;
     const interval = setInterval(() => {
       const state = getSessionState({
+        mainSetup: mainSetupRef.current,
         tracks: tracksRef.current,
         bpm, swing, loop, loopStart, loopEnd,
         stringColors, synesthesia, sessionScheme, sessionSchemes,
@@ -4618,7 +4624,7 @@ setPositionModeValue(null);
       {showSettings && (
         <SettingsModal
           appState={{
-            tracks, bpm, swing, loop, loopStart, loopEnd,
+            mainSetup, tracks, bpm, swing, loop, loopStart, loopEnd,
             stringColors, synesthesia, sessionScheme, sessionSchemes,
             projectName, subdivisions, metronome, barSubdivisions, timeSignature, markers,
             songs: songsWithLive(), songGroups, activeSongId, trackGroups,
